@@ -1,6 +1,8 @@
 (() => {
   const PROFILE_KEY = "pwa-demo-profile";
   const CONSENT_KEY = "pwa-demo-drive-consent";
+  const TOKEN_KEY = "sopheed-google-access-token";
+  const TOKEN_EXPIRY_KEY = "sopheed-google-token-expiry";
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const SCOPES = `openid email profile ${DRIVE_SCOPE}`;
   const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
@@ -8,11 +10,13 @@
   const configured = clientId !== "" && !clientId.startsWith("YOUR_");
   const authEl = document.getElementById("auth");
 
+  const savedToken = loadToken();
+
   let googleReady = false;
   let googlePromise = null;
   let tokenClient = null;
-  let accessToken = "";
-  let tokenExpiresAt = 0;
+  let accessToken = savedToken ? savedToken.token : "";
+  let tokenExpiresAt = savedToken ? savedToken.expiresAt : 0;
   let consentGranted = loadConsent();
   let pendingToken = null;
   const listeners = new Set();
@@ -29,6 +33,37 @@
     try {
       if (granted) localStorage.setItem(CONSENT_KEY, "1");
       else localStorage.removeItem(CONSENT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // Google's browser token is short-lived. Keeping it locally lets the app
+  // resume silent sync after a close/reopen until the token expires.
+  function loadToken() {
+    try {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const expiresAt = Number(localStorage.getItem(TOKEN_EXPIRY_KEY));
+      if (!token || !Number.isFinite(expiresAt) || Date.now() >= expiresAt - 60_000) return null;
+      return { token, expiresAt };
+    } catch {
+      return null;
+    }
+  }
+
+  function saveToken(token, expiresAt) {
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(TOKEN_EXPIRY_KEY, String(expiresAt));
+    } catch {
+      /* storage unavailable; sign-in will just need a tap */
+    }
+  }
+
+  function clearToken() {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_EXPIRY_KEY);
     } catch {
       /* ignore */
     }
@@ -164,6 +199,7 @@
         if (response && response.access_token) {
           accessToken = response.access_token;
           tokenExpiresAt = Date.now() + (Number(response.expires_in) || 3600) * 1000;
+          saveToken(accessToken, tokenExpiresAt);
           consentGranted = true;
           saveConsent(true);
           if (pending) {
@@ -290,6 +326,7 @@
     }
     accessToken = "";
     tokenExpiresAt = 0;
+    clearToken();
     consentGranted = false;
     saveConsent(false);
     tokenClient = null;

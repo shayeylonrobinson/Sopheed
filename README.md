@@ -30,6 +30,8 @@ Sync is disabled until you add your own Google Cloud credentials to `config.js`.
 
 The app creates a `Sopheed/feeding-data.json` file in your own Drive. Use the Data tab to sign in, invite a caregiver by email, or open a file shared with you.
 
+Google's browser access token is short-lived. Sopheed caches it locally so closing and reopening the app resumes sync automatically until the token expires; after that, tap **Connect Drive** once to renew it.
+
 ## Data location
 
 Before connecting Drive, feeds are kept in the browser's local app-state store. After connecting, the same data is mirrored to your Drive file and merges per-field with changes from collaborators.
