@@ -1,19 +1,37 @@
 # Sopheed — Baby Feeding Tracker
 
-A small installable, offline-first Progressive Web App for logging your baby's feeds. Data stays in the browser on your device; there is no account, no sign-in, and nothing is uploaded.
+An installable, offline-first PWA for logging your baby's formula bottle feeds, with optional Google Drive backup and sharing.
 
 Live app: https://shayeylonrobinson.github.io/Sopheed/
 
 ## Features
 
-- Log formula bottle feeds only: amount in ml, time, and optional notes
-- Today summary: feed count, total ml, average ml per feed, and time since last feed
-- Feeds grouped by day, with edit and delete (fix the amount, time, or notes after saving)
-- Calendar tab: per-day ml totals; tap a day to see, edit, or delete its feeds
-- Last-7-days bar graph of total ml per day
-- Export/import JSON backups and clear-all
-- Installable PWA with offline support via a service worker
-- Works in light or dark mode according to your device setting
+- Formula-only bottle logging: amount in ml, time, and optional notes
+- Quick amount (70/100/120) and time (Now/15m/30m/1h/2h) shortcuts
+- Edit or delete any feed from the list or calendar
+- Today summary, calendar view with daily ml totals, and a 7-day ml bar graph
+- Export/import JSON backups
+- Optional Google Drive sync: automatic backup, polling for caregiver changes, and sharing via Drive permissions
+- Works offline; changes queue locally and sync when back online
+
+## Google Drive setup
+
+Sync is disabled until you add your own Google Cloud credentials to `config.js`.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project.
+2. Enable the **Google Drive API**.
+3. Create an **OAuth client ID** (Application type: Web application).
+4. Add this Authorized JavaScript origin (origin only, no path or trailing slash):
+   - `https://shayeylonrobinson.github.io`
+   - Add `http://localhost:8000` if you test locally.
+5. Create an **API key**. Restrict it to your HTTP referrers and to the **Google Picker API**.
+6. Put the client ID and API key in `config.js` as `googleClientId` and `googleDriveApiKey`.
+
+The app creates a `Sopheed/feeding-data.json` file in your own Drive. Use the Data tab to sign in, invite a caregiver by email, or open a file shared with you.
+
+## Data location
+
+Before connecting Drive, feeds are kept in the browser's local app-state store. After connecting, the same data is mirrored to your Drive file and merges per-field with changes from collaborators.
 
 ## Run locally
 
@@ -22,10 +40,6 @@ Service workers require `http://localhost` or HTTPS:
     python3 -m http.server 8000
 
 Then open http://localhost:8000.
-
-## Data
-
-Feeds are stored in `localStorage` under the key `sopheed-feeds-v1`. Because the browser stores data per origin, switching between `localhost` and the GitHub Pages URL will not share data — use Export/Import to move it.
 
 ## Icons and updates
 

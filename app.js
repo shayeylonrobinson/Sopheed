@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "sopheed-feeds-v1";
+  const LEGACY_KEY = "sopheed-feeds-v1";
   const $ = (id) => document.getElementById(id);
 
   const form = $("feed-form");
@@ -27,6 +27,16 @@
   const lastTimeEl = $("last-time");
   const lastDetailEl = $("last-detail");
   const editBanner = $("edit-banner");
+  const syncStateEl = $("sync-state");
+  const syncDetailEl = $("sync-detail");
+  const openDriveLink = $("open-in-drive");
+  const connectBtn = $("connect-drive");
+  const syncNowBtn = $("sync-now");
+  const shareForm = $("share-form");
+  const shareEmail = $("share-email");
+  const inviteNote = $("invite-note");
+  const openSharedBtn = $("open-shared");
+  const openNote = $("open-note");
 
   const pages = {
     feeds: $("page-feeds"),
@@ -36,30 +46,11 @@
   };
   const navButtons = document.querySelectorAll(".bottom-nav button");
 
-  let feeds = loadFeeds();
+  let feeds = [];
   let editingId = null;
   const today = new Date();
   let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   let viewingMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-
-  // ---------- Storage ----------
-  function loadFeeds() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .filter((feed) => feed && feed.when)
-        .map((feed) => ({ ...feed, type: "bottle", source: "Formula" }));
-    } catch (err) {
-      console.warn("Could not load saved feeds:", err);
-      return [];
-    }
-  }
-
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(feeds));
-  }
 
   function newId() {
     return (window.crypto && crypto.randomUUID)
@@ -351,10 +342,8 @@
 
   function deleteFeed(id) {
     if (!window.confirm("Delete this feed?")) return;
-    feeds = feeds.filter((feed) => feed.id !== id);
-    persist();
+    AppSync.remove("feeds", id);
     if (editingId === id) resetForm();
-    renderAll();
   }
 
   form.addEventListener("submit", (event) => {
@@ -368,16 +357,8 @@
       updatedAt: Date.now()
     };
 
-    if (editingId) {
-      const index = feeds.findIndex((feed) => feed.id === editingId);
-      if (index >= 0) feeds[index] = { ...feeds[index], ...record };
-    } else {
-      feeds.push({ ...record, id: newId(), createdAt: Date.now() });
-    }
-
-    persist();
+    AppSync.upsert("feeds", editingId || newId(), record);
     resetForm();
-    renderAll();
   });
 
   // ---------- Calendar navigation ----------
@@ -409,13 +390,13 @@
       const parsed = JSON.parse(await file.text());
       if (!Array.isArray(parsed)) throw new Error("File must contain a list of feeds.");
       if (!window.confirm(`Replace the ${feeds.length} feeds on this device with ${parsed.length} from the file?`)) return;
-      feeds = parsed
-        .filter((feed) => feed && feed.when)
-        .map((feed) => ({ ...feed, type: "bottle", source: "Formula", id: feed.id || newId() }));
-      persist();
+      AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
+      parsed.filter((feed) => feed && feed.when).forEach((feed) => {
+        const { id, ...patch } = feed;
+        AppSync.upsert("feeds", id || newId(), { ...patch, type: "bottle", source: "Formula" });
+      });
       resetForm();
-      renderAll();
-      dataNote.textContent = `Imported ${feeds.length} feed${feeds.length === 1 ? "" : "s"}.`;
+      dataNote.textContent = `Imported ${parsed.length} feed${parsed.length === 1 ? "" : "s"}.`;
     } catch (err) {
       dataNote.textContent = `Import failed: ${err.message}`;
     } finally {
@@ -424,12 +405,65 @@
   });
 
   $("clear-btn").addEventListener("click", () => {
-    if (!window.confirm("Delete all feeds on this device? This cannot be undone.")) return;
-    feeds = [];
-    persist();
+    if (!window.confirm("Delete all feeds? This also removes them from Google Drive if connected.")) return;
+    AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
     resetForm();
-    renderAll();
     dataNote.textContent = "All feeds were deleted.";
+  });
+
+  // ---------- Drive sync UI ----------
+  AppSync.onStatus((info) => {
+    syncStateEl.textContent = info.message;
+    syncStateEl.className = `sync-state ${info.state}`;
+    syncDetailEl.textContent = info.fileLabel || "";
+    openDriveLink.hidden = !info.fileId;
+    if (info.fileId) openDriveLink.href = `https://drive.google.com/file/d/${encodeURIComponent(info.fileId)}/view`;
+    connectBtn.hidden = !info.needsConnect;
+    syncNowBtn.hidden = !info.connected;
+    shareForm.hidden = !info.connected;
+    openSharedBtn.hidden = !info.connected;
+  });
+
+  AppAuth.onAuthChange((info) => {
+    if (info.signedIn) return;
+    connectBtn.hidden = true;
+    syncNowBtn.hidden = true;
+    shareForm.hidden = true;
+    openSharedBtn.hidden = true;
+  });
+
+  connectBtn.addEventListener("click", () => {
+    inviteNote.textContent = "";
+    openNote.textContent = "";
+    AppSync.connect();
+  });
+
+  syncNowBtn.addEventListener("click", () => {
+    AppSync.syncNow();
+  });
+
+  openSharedBtn.addEventListener("click", async () => {
+    openNote.textContent = "";
+    try {
+      const id = await AppSync.openPicker();
+      if (id) openNote.textContent = "Opened the shared feeding file. Changes now sync.";
+    } catch (err) {
+      openNote.textContent = err.message || String(err);
+    }
+  });
+
+  shareForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = shareEmail.value.trim();
+    if (!email) return;
+    inviteNote.textContent = "Inviting…";
+    try {
+      await AppSync.share(email, "writer");
+      shareEmail.value = "";
+      inviteNote.textContent = `Invited ${email} as an editor.`;
+    } catch (err) {
+      inviteNote.textContent = err.message || String(err);
+    }
   });
 
   // ---------- Pages ----------
@@ -502,8 +536,32 @@
   const cacheVersion = window.APP_CACHE_VERSION || "?";
   versionBadge.textContent = `v${cacheVersion}`;
   appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${cacheVersion}`;
+
+  // Move feeds from the earlier local-only version into the sync document.
+  try {
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const oldFeeds = JSON.parse(legacy);
+      if (Array.isArray(oldFeeds)) {
+        oldFeeds.forEach((feed) => {
+          if (!feed || !feed.when) return;
+          const { id, ...patch } = feed;
+          AppSync.upsert("feeds", id || newId(), { ...patch, type: "bottle", source: "Formula" });
+        });
+      }
+      localStorage.removeItem(LEGACY_KEY);
+    }
+  } catch (err) {
+    console.warn("Could not migrate old feeds:", err);
+  }
+
+  AppSync.onChange((snapshot) => {
+    feeds = snapshot.collections.feeds || [];
+    renderAll();
+  });
+
   whenInput.value = toLocalInput(new Date());
-  renderAll();
+  amountInput.value = "70";
   showPage(location.hash.slice(1));
   updateStatus();
 })();

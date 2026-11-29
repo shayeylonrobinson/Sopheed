@@ -101,8 +101,32 @@
       </section>
 
       <section id="page-data" class="page" hidden>
-        <h2>Your data</h2>
-        <p class="hint">Feeds are stored only in this browser on this device. There is no account and nothing is uploaded. Export a backup if you want to keep them or move to another phone.</p>
+        <h2>Google Drive sync</h2>
+        <article class="setup-card">
+          <p class="setup-intro">Sign in to back up your feeding log to your own Google Drive. Changes sync automatically, and the app still works offline.</p>
+          <div class="sync-row">
+            <span id="sync-state" class="sync-state" role="status">Local only</span>
+            <button id="connect-drive" class="secondary" type="button" hidden>Connect Drive</button>
+            <button id="sync-now" class="secondary" type="button" hidden>Sync now</button>
+          </div>
+          <p id="sync-detail" class="sync-detail"></p>
+          <a id="open-in-drive" class="drive-link" href="#" target="_blank" rel="noopener" hidden>Open data file in Drive ↗</a>
+          <div id="auth" class="auth"></div>
+        </article>
+
+        <article class="setup-card">
+          <h3>Share with a caregiver</h3>
+          <p class="setup-intro">Invite someone by email and they can edit the same feeding log. They open this app, sign in with Google, and choose <strong>Open a shared file</strong> once.</p>
+          <form id="share-form" class="share-form" hidden>
+            <input id="share-email" type="email" placeholder="Caregiver's email" aria-label="Caregiver email" required>
+            <button type="submit">Invite</button>
+          </form>
+          <button id="open-shared" class="secondary" type="button" hidden>Open a shared file</button>
+          <p id="invite-note" class="share-note" role="status"></p>
+          <p id="open-note" class="share-note" role="status"></p>
+        </article>
+
+        <h2>Backup &amp; tools</h2>
         <div class="data-actions">
           <button id="export-btn" class="primary" type="button">Export JSON</button>
           <label class="button-like">Import JSON
@@ -135,7 +159,10 @@
     </nav>
   </div>
 
+  <script src="config.js"></script>
   <script src="version.js"></script>
+  <script src="auth.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

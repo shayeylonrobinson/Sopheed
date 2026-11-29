@@ -478,6 +478,59 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .bottom-nav button.active { color: var(--primary); font-weight: 700; }
 .bottom-nav svg { width: 22px; height: 22px; fill: currentColor; }
 
+.setup-card {
+  margin-bottom: 14px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.setup-card h2, .setup-card h3 { margin: 0 0 8px; font-size: 1rem; }
+.setup-intro { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
+
+.sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.sync-state {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.sync-state.synced { background: rgba(34, 197, 94, 0.14); color: #16a34a; }
+.sync-state.error { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+.sync-state.syncing, .sync-state.connecting { background: rgba(245, 158, 11, 0.16); color: var(--accent); }
+
+.sync-detail, .share-note, .auth-note { margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+.drive-link { display: inline-block; margin-top: 8px; color: var(--primary); font-size: 0.82rem; font-weight: 600; }
+
+.auth { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.auth .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.auth .user-name { font-size: 0.85rem; font-weight: 700; }
+
+.google-connect, .signout, .share-form button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.google-connect:hover, .share-form button:hover { background: var(--primary-dark); }
+.signout { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+.share-form { display: flex; gap: 8px; margin: 10px 0; }
+.share-form input { flex: 1; margin: 0; }
+
 .sr-only {
   position: absolute;
   width: 1px;
