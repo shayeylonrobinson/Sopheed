@@ -46,4 +46,8 @@ Then open http://localhost:8000.
 
 PNG icons are generated with `python3 tools/make_icons.py` (standard library only).
 
-When you change any app file, bump `APP_CACHE_VERSION` in `version.js` so returning visitors get the update.
+When you change any app file:
+1. Bump `APP_CACHE_VERSION` in `version.js`.
+2. Bump the `?v=` number on every script/stylesheet/manifest/icon URL in `index.html`, on `APP_SHELL` and `importScripts` in `sw.js`, and on `sw.js?v=` in `app.js`.
+
+Those cache-busted URLs force iOS/Safari and the service worker to fetch the new files instead of reusing cached copies.

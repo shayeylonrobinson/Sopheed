@@ -1,17 +1,26 @@
-importScripts("./version.js");
+importScripts("./version.js?v=12");
 const CACHE_NAME = `sopheed-v${self.APP_CACHE_VERSION}`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./styles.css?v=12",
   "./app.js",
+  "./app.js?v=12",
   "./config.js",
+  "./config.js?v=12",
   "./auth.js",
+  "./auth.js?v=12",
   "./sync.js",
+  "./sync.js?v=12",
   "./version.js",
+  "./version.js?v=12",
   "./manifest.webmanifest",
+  "./manifest.webmanifest?v=12",
   "./icons/icon.svg",
+  "./icons/icon.svg?v=12",
   "./icons/icon-192.png",
+  "./icons/icon-192.png?v=12",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png"
 ];
@@ -54,17 +63,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets are cache-first; they only change when the cache version bumps.
+  // Static assets also go to the network first. Cache-busted URLs (?v=12)
+  // guarantee a fresh file after a deployment; the cache is the offline fallback.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
+    fetch(request, { cache: "reload" })
+      .then((response) => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });

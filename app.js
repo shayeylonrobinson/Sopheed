@@ -843,7 +843,8 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=12", { updateViaCache: "none" }).then((reg) => {
+        reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
           updateBtn.hidden = false;
