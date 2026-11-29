@@ -54,10 +54,27 @@
         <p id="empty" class="empty" hidden>No feeds yet. Log the first bottle above.</p>
       </section>
 
+      <section id="page-calendar" class="page" hidden>
+        <div class="calendar-header">
+          <button id="prev-month" class="icon-btn" type="button" aria-label="Previous month">‹</button>
+          <h2 id="calendar-month-label"></h2>
+          <button id="next-month" class="icon-btn" type="button" aria-label="Next month">›</button>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+        <div class="calendar-detail card">
+          <h3 id="calendar-day-title"></h3>
+          <p id="calendar-total" class="calendar-total"></p>
+          <div id="calendar-day-feeds" class="feed-list"></div>
+        </div>
+      </section>
+
       <section id="page-stats" class="page" hidden>
-        <h2>Last 7 days</h2>
+        <h2>Formula per day · last 7 days</h2>
         <div id="stats-list" class="stats-list"></div>
-        <p class="hint">Counts and totals are formula bottles, in ml.</p>
+        <p class="hint">Bars show total formula in ml. The number at the right is the daily total; feed counts appear on hover.</p>
       </section>
 
       <section id="page-data" class="page" hidden>
@@ -79,6 +96,10 @@
       <button type="button" data-page="feeds" class="active" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v3H9zM7 6h10v13a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V6zm2 3v9h6V9H9z"/></svg>
         <span>Feeds</span>
+      </button>
+      <button type="button" data-page="calendar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v3H7V2zm8 0h2v3h-2V2zM3 6h18v16H3V6zm2 2v3h3V8H5zm5 0v3h3V8h-3zm5 0v3h3V8h-3zM5 13v3h3v-3H5zm5 0v3h3v-3h-3zm5 0v3h3v-3h-3z"/></svg>
+        <span>Calendar</span>
       </button>
       <button type="button" data-page="stats">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16v2H2V4h2v16zm4-6h3v6H8v-6zm5-7h3v13h-3V7zm5 4h3v9h-3v-9z"/></svg>

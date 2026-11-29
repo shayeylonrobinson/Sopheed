@@ -13,6 +13,11 @@
   const feedList = $("feed-list");
   const emptyEl = $("empty");
   const statsList = $("stats-list");
+  const calendarGrid = $("calendar-grid");
+  const calendarMonthLabel = $("calendar-month-label");
+  const calendarDayTitle = $("calendar-day-title");
+  const calendarTotal = $("calendar-total");
+  const calendarDayFeeds = $("calendar-day-feeds");
   const onlineStatus = $("online-status");
   const dataNote = $("data-note");
   const importInput = $("import-input");
@@ -22,6 +27,7 @@
 
   const pages = {
     feeds: $("page-feeds"),
+    calendar: $("page-calendar"),
     stats: $("page-stats"),
     data: $("page-data")
   };
@@ -29,6 +35,9 @@
 
   let feeds = loadFeeds();
   let editingId = null;
+  const today = new Date();
+  let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let viewingMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
   // ---------- Storage ----------
   function loadFeeds() {
@@ -92,12 +101,30 @@
     return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
   }
 
+  function fullDateLabel(date) {
+    return date.toLocaleDateString(undefined, {
+      weekday: "long", month: "long", day: "numeric", year: "numeric"
+    });
+  }
+
+  function feedsOnDate(date) {
+    return feeds.filter((feed) => sameDay(new Date(feed.when), date));
+  }
+
+  function totalMl(list) {
+    return list.reduce((sum, feed) => sum + (Number(feed.amount) || 0), 0);
+  }
+
+  function sortedFeeds(list) {
+    return list.slice().sort((a, b) => new Date(b.when) - new Date(a.when));
+  }
+
   // ---------- Rendering ----------
   function renderSummary() {
-    const todaysFeeds = feeds.filter((feed) => sameDay(new Date(feed.when), new Date()));
-    const ml = todaysFeeds.reduce((sum, feed) => sum + (Number(feed.amount) || 0), 0);
+    const todaysFeeds = feedsOnDate(new Date());
+    const ml = totalMl(todaysFeeds);
     const average = todaysFeeds.length ? Math.round(ml / todaysFeeds.length) : 0;
-    const last = feeds.slice().sort((a, b) => new Date(b.when) - new Date(a.when))[0];
+    const last = sortedFeeds(feeds)[0];
 
     const cards = [
       { label: "Feeds today", value: String(todaysFeeds.length), sub: "formula bottles" },
@@ -127,8 +154,50 @@
     }));
   }
 
+  function feedItemElement(feed) {
+    const date = new Date(feed.when);
+    const item = document.createElement("div");
+    item.className = "feed-item";
+
+    const time = document.createElement("div");
+    time.className = "feed-time";
+    time.textContent = timeLabel(date);
+
+    const main = document.createElement("div");
+    main.className = "feed-main";
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Formula";
+    const detail = document.createElement("span");
+    detail.className = "feed-detail";
+    detail.textContent = `${Number(feed.amount) || 0} ml`;
+    main.append(badge, detail);
+    if (feed.notes) {
+      const notes = document.createElement("div");
+      notes.className = "feed-notes";
+      notes.textContent = feed.notes;
+      main.append(notes);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "feed-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => startEdit(feed.id));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "danger-link";
+    del.textContent = "Delete";
+    del.addEventListener("click", () => deleteFeed(feed.id));
+    actions.append(edit, del);
+
+    item.append(time, main, actions);
+    return item;
+  }
+
   function renderFeeds() {
-    const sorted = feeds.slice().sort((a, b) => new Date(b.when) - new Date(a.when));
+    const sorted = sortedFeeds(feeds);
     feedList.replaceChildren();
     emptyEl.hidden = sorted.length > 0;
 
@@ -143,46 +212,63 @@
         header.textContent = dateLabel(date);
         feedList.append(header);
       }
-
-      const item = document.createElement("div");
-      item.className = "feed-item";
-
-      const time = document.createElement("div");
-      time.className = "feed-time";
-      time.textContent = timeLabel(date);
-
-      const main = document.createElement("div");
-      main.className = "feed-main";
-      const badge = document.createElement("span");
-      badge.className = "badge";
-      badge.textContent = "Formula";
-      const detail = document.createElement("span");
-      detail.className = "feed-detail";
-      detail.textContent = `${Number(feed.amount) || 0} ml`;
-      main.append(badge, detail);
-      if (feed.notes) {
-        const notes = document.createElement("div");
-        notes.className = "feed-notes";
-        notes.textContent = feed.notes;
-        main.append(notes);
-      }
-
-      const actions = document.createElement("div");
-      actions.className = "feed-actions";
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.textContent = "Edit";
-      edit.addEventListener("click", () => startEdit(feed.id));
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "danger-link";
-      del.textContent = "Delete";
-      del.addEventListener("click", () => deleteFeed(feed.id));
-      actions.append(edit, del);
-
-      item.append(time, main, actions);
-      feedList.append(item);
+      feedList.append(feedItemElement(feed));
     });
+  }
+
+  function renderCalendar() {
+    const year = viewingMonth.getFullYear();
+    const month = viewingMonth.getMonth();
+    calendarMonthLabel.textContent = viewingMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    const startDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+
+    for (let i = 0; i < startDay; i += 1) {
+      const blank = document.createElement("div");
+      blank.className = "calendar-day blank";
+      cells.push(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(year, month, day);
+      const dayFeeds = feedsOnDate(date);
+      const ml = totalMl(dayFeeds);
+
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "calendar-day";
+      if (dayFeeds.length) cell.classList.add("has-feeds");
+      if (sameDay(date, new Date())) cell.classList.add("today");
+      if (sameDay(date, selectedDate)) cell.classList.add("selected");
+
+      const number = document.createElement("span");
+      number.className = "day-num";
+      number.textContent = String(day);
+      const total = document.createElement("span");
+      total.className = "day-total";
+      total.textContent = ml ? `${ml} ml` : "·";
+      cell.append(number, total);
+      cell.addEventListener("click", () => {
+        selectedDate = date;
+        renderCalendar();
+      });
+      cells.push(cell);
+    }
+
+    const trailing = (7 - (startDay + daysInMonth) % 7) % 7;
+    for (let i = 0; i < trailing; i += 1) {
+      const blank = document.createElement("div");
+      blank.className = "calendar-day blank";
+      cells.push(blank);
+    }
+    calendarGrid.replaceChildren(...cells);
+
+    const selectedFeeds = sortedFeeds(feedsOnDate(selectedDate));
+    calendarDayTitle.textContent = fullDateLabel(selectedDate);
+    calendarTotal.textContent = `${totalMl(selectedFeeds)} ml · ${selectedFeeds.length} feed${selectedFeeds.length === 1 ? "" : "s"}`;
+    calendarDayFeeds.replaceChildren(...selectedFeeds.map(feedItemElement));
   }
 
   function renderStats() {
@@ -193,8 +279,9 @@
       day.setDate(day.getDate() - i);
       days.push(day);
     }
-    const counts = days.map((day) => feeds.filter((feed) => sameDay(new Date(feed.when), day)).length);
-    const max = Math.max(1, ...counts);
+    const totals = days.map((day) => totalMl(feedsOnDate(day)));
+    const counts = days.map((day) => feedsOnDate(day).length);
+    const max = Math.max(1, ...totals);
 
     statsList.replaceChildren(...days.map((day, i) => {
       const row = document.createElement("div");
@@ -206,12 +293,13 @@
       track.className = "bar-track";
       const fill = document.createElement("div");
       fill.className = "bar-fill";
-      fill.style.width = `${Math.round((counts[i] / max) * 100)}%`;
+      fill.style.width = `${Math.round((totals[i] / max) * 100)}%`;
       track.append(fill);
-      const count = document.createElement("span");
-      count.className = "count";
-      count.textContent = `${counts[i]} feed${counts[i] === 1 ? "" : "s"}`;
-      row.append(label, track, count);
+      const total = document.createElement("span");
+      total.className = "count";
+      total.textContent = `${totals[i]} ml`;
+      total.title = `${counts[i]} feed${counts[i] === 1 ? "" : "s"}`;
+      row.append(label, track, total);
       return row;
     }));
   }
@@ -219,6 +307,7 @@
   function renderAll() {
     renderSummary();
     renderFeeds();
+    renderCalendar();
     renderStats();
   }
 
@@ -242,6 +331,7 @@
     formTitle.textContent = "Edit bottle feed";
     saveBtn.textContent = "Save changes";
     cancelEditBtn.hidden = false;
+    showPage("feeds");
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -276,6 +366,16 @@
     persist();
     resetForm();
     renderAll();
+  });
+
+  // ---------- Calendar navigation ----------
+  $("prev-month").addEventListener("click", () => {
+    viewingMonth = new Date(viewingMonth.getFullYear(), viewingMonth.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  $("next-month").addEventListener("click", () => {
+    viewingMonth = new Date(viewingMonth.getFullYear(), viewingMonth.getMonth() + 1, 1);
+    renderCalendar();
   });
 
   // ---------- Data tools ----------
@@ -330,7 +430,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { feeds: "Feeds", stats: "Stats", data: "Data" };
+    const titles = { feeds: "Feeds", calendar: "Calendar", stats: "Stats", data: "Data" };
     document.title = `${titles[page]} · Sopheed`;
     if (location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
   }

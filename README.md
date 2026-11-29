@@ -8,8 +8,9 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 
 - Log formula bottle feeds only: amount in ml, time, and optional notes
 - Today summary: feed count, total ml, average ml per feed, and time since last feed
-- Feeds grouped by day, with edit and delete
-- Last-7-days stats
+- Feeds grouped by day, with edit and delete (fix the amount, time, or notes after saving)
+- Calendar tab: per-day ml totals; tap a day to see, edit, or delete its feeds
+- Last-7-days bar graph of total ml per day
 - Export/import JSON backups and clear-all
 - Installable PWA with offline support via a service worker
 - Works in light or dark mode according to your device setting
