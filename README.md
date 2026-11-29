@@ -6,9 +6,8 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 
 ## Features
 
-- Log bottle feeds (amount + source), breastfeeds (side + duration), or solid foods
-- Built-in timer for breastfeeding sessions
-- Today summary: feed count, ml, nursing minutes, and time since last feed
+- Log formula bottle feeds only: amount in ml, time, and optional notes
+- Today summary: feed count, total ml, average ml per feed, and time since last feed
 - Feeds grouped by day, with edit and delete
 - Last-7-days stats
 - Export/import JSON backups and clear-all

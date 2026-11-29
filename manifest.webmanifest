@@ -1,7 +1,7 @@
 {
   "name": "Sopheed - Baby Feeding Tracker",
   "short_name": "Sopheed",
-  "description": "A simple offline-first app to log your baby's feeds.",
+  "description": "A simple offline-first app to log your baby's formula bottle feeds.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

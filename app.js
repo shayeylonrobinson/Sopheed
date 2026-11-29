@@ -6,15 +6,9 @@
   const formTitle = $("form-title");
   const saveBtn = $("save-btn");
   const cancelEditBtn = $("cancel-edit");
+  const amountInput = $("amount");
   const whenInput = $("when");
   const notesInput = $("notes");
-  const amountInput = $("amount");
-  const sourceInput = $("source");
-  const sideInput = $("side");
-  const durationInput = $("duration");
-  const foodInput = $("food");
-  const timerBtn = $("timer-btn");
-  const timerDisplay = $("timer-display");
   const summaryEl = $("summary");
   const feedList = $("feed-list");
   const emptyEl = $("empty");
@@ -32,20 +26,19 @@
     data: $("page-data")
   };
   const navButtons = document.querySelectorAll(".bottom-nav button");
-  const typeButtons = document.querySelectorAll(".segmented button");
 
   let feeds = loadFeeds();
   let editingId = null;
-  let selectedType = "bottle";
-  let timerStart = null;
-  let timerHandle = null;
 
   // ---------- Storage ----------
   function loadFeeds() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter((f) => f && f.when) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((feed) => feed && feed.when)
+        .map((feed) => ({ ...feed, type: "bottle", source: "Formula" }));
     } catch (err) {
       console.warn("Could not load saved feeds:", err);
       return [];
@@ -89,8 +82,7 @@
     if (diff < 60_000) return "Just now";
     if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} min ago`;
     if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} h ago`;
-    const yesterday = new Date(Date.now() - 86_400_000);
-    if (sameDay(date, yesterday)) return "Yesterday";
+    if (sameDay(date, new Date(Date.now() - 86_400_000))) return "Yesterday";
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
 
@@ -100,32 +92,17 @@
     return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
   }
 
-  function detailText(feed) {
-    if (feed.type === "bottle") {
-      return [feed.amount ? `${feed.amount} ml` : null, feed.source].filter(Boolean).join(" · ") || "Bottle feed";
-    }
-    if (feed.type === "breast") {
-      return [feed.side, feed.duration ? `${feed.duration} min` : null].filter(Boolean).join(" · ") || "Breastfeed";
-    }
-    return feed.food || "Solid food";
-  }
-
   // ---------- Rendering ----------
   function renderSummary() {
-    const today = new Date();
-    const todaysFeeds = feeds.filter((f) => sameDay(new Date(f.when), today));
-    const ml = todaysFeeds
-      .filter((f) => f.type === "bottle")
-      .reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
-    const minutes = todaysFeeds
-      .filter((f) => f.type === "breast")
-      .reduce((sum, f) => sum + (Number(f.duration) || 0), 0);
+    const todaysFeeds = feeds.filter((feed) => sameDay(new Date(feed.when), new Date()));
+    const ml = todaysFeeds.reduce((sum, feed) => sum + (Number(feed.amount) || 0), 0);
+    const average = todaysFeeds.length ? Math.round(ml / todaysFeeds.length) : 0;
     const last = feeds.slice().sort((a, b) => new Date(b.when) - new Date(a.when))[0];
 
     const cards = [
-      { label: "Feeds today", value: String(todaysFeeds.length), sub: "all types" },
-      { label: "Milk today", value: `${ml} ml`, sub: "bottle feeds" },
-      { label: "Nursing today", value: `${minutes} min`, sub: "breast feeds" },
+      { label: "Feeds today", value: String(todaysFeeds.length), sub: "formula bottles" },
+      { label: "Formula today", value: `${ml} ml`, sub: "total volume" },
+      { label: "Average feed", value: `${average} ml`, sub: "per bottle today" },
       {
         label: "Last feed",
         value: last ? relativeTime(new Date(last.when)) : "—",
@@ -178,10 +155,10 @@
       main.className = "feed-main";
       const badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = feed.type || "feed";
+      badge.textContent = "Formula";
       const detail = document.createElement("span");
       detail.className = "feed-detail";
-      detail.textContent = detailText(feed);
+      detail.textContent = `${Number(feed.amount) || 0} ml`;
       main.append(badge, detail);
       if (feed.notes) {
         const notes = document.createElement("div");
@@ -216,7 +193,7 @@
       day.setDate(day.getDate() - i);
       days.push(day);
     }
-    const counts = days.map((day) => feeds.filter((f) => sameDay(new Date(f.when), day)).length);
+    const counts = days.map((day) => feeds.filter((feed) => sameDay(new Date(feed.when), day)).length);
     const max = Math.max(1, ...counts);
 
     statsList.replaceChildren(...days.map((day, i) => {
@@ -246,42 +223,23 @@
   }
 
   // ---------- Form ----------
-  function selectType(type) {
-    selectedType = type;
-    typeButtons.forEach((button) => button.classList.toggle("active", button.dataset.type === type));
-    $("bottle-fields").hidden = type !== "bottle";
-    $("breast-fields").hidden = type !== "breast";
-    $("solid-fields").hidden = type !== "solid";
-    if (type !== "breast") stopTimer(false);
-  }
-
-  typeButtons.forEach((button) => {
-    button.addEventListener("click", () => selectType(button.dataset.type));
-  });
-
   function resetForm() {
     form.reset();
     editingId = null;
-    formTitle.textContent = "Log a feed";
+    formTitle.textContent = "Log a bottle feed";
     saveBtn.textContent = "Save feed";
     cancelEditBtn.hidden = true;
     whenInput.value = toLocalInput(new Date());
-    selectType("bottle");
   }
 
   function startEdit(id) {
-    const feed = feeds.find((f) => f.id === id);
+    const feed = feeds.find((item) => item.id === id);
     if (!feed) return;
     editingId = id;
-    selectType(feed.type || "bottle");
     amountInput.value = feed.amount || "";
-    sourceInput.value = feed.source || "Breast milk";
-    sideInput.value = feed.side || "Left";
-    durationInput.value = feed.duration || "";
-    foodInput.value = feed.food || "";
     whenInput.value = toLocalInput(new Date(feed.when));
     notesInput.value = feed.notes || "";
-    formTitle.textContent = "Edit feed";
+    formTitle.textContent = "Edit bottle feed";
     saveBtn.textContent = "Save changes";
     cancelEditBtn.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -291,7 +249,7 @@
 
   function deleteFeed(id) {
     if (!window.confirm("Delete this feed?")) return;
-    feeds = feeds.filter((f) => f.id !== id);
+    feeds = feeds.filter((feed) => feed.id !== id);
     persist();
     if (editingId === id) resetForm();
     renderAll();
@@ -299,24 +257,17 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const base = {
-      type: selectedType,
+    const record = {
+      type: "bottle",
+      source: "Formula",
+      amount: Number(amountInput.value) || 0,
       when: fromInput(whenInput.value).toISOString(),
       notes: notesInput.value.trim(),
       updatedAt: Date.now()
     };
 
-    let record;
-    if (selectedType === "bottle") {
-      record = { ...base, amount: Number(amountInput.value) || 0, source: sourceInput.value };
-    } else if (selectedType === "breast") {
-      record = { ...base, side: sideInput.value, duration: Number(durationInput.value) || 0 };
-    } else {
-      record = { ...base, food: foodInput.value.trim() };
-    }
-
     if (editingId) {
-      const index = feeds.findIndex((f) => f.id === editingId);
+      const index = feeds.findIndex((feed) => feed.id === editingId);
       if (index >= 0) feeds[index] = { ...feeds[index], ...record };
     } else {
       feeds.push({ ...record, id: newId(), createdAt: Date.now() });
@@ -325,45 +276,6 @@
     persist();
     resetForm();
     renderAll();
-  });
-
-  // ---------- Breastfeeding timer ----------
-  function formatTimer(ms) {
-    const total = Math.floor(ms / 1000);
-    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
-  }
-
-  function updateTimer() {
-    if (timerStart) timerDisplay.textContent = formatTimer(Date.now() - timerStart);
-  }
-
-  function startTimer() {
-    timerStart = Date.now();
-    timerBtn.textContent = "Stop & use";
-    timerBtn.classList.add("running");
-    timerDisplay.hidden = false;
-    updateTimer();
-    timerHandle = window.setInterval(updateTimer, 1000);
-  }
-
-  function stopTimer(apply) {
-    if (timerHandle) {
-      window.clearInterval(timerHandle);
-      timerHandle = null;
-    }
-    const elapsed = timerStart ? Date.now() - timerStart : 0;
-    timerStart = null;
-    timerBtn.textContent = "Start timer";
-    timerBtn.classList.remove("running");
-    timerDisplay.hidden = true;
-    if (apply && elapsed > 0) {
-      durationInput.value = String(Math.max(1, Math.round(elapsed / 60_000)));
-    }
-  }
-
-  timerBtn.addEventListener("click", () => {
-    if (timerStart) stopTimer(true);
-    else startTimer();
   });
 
   // ---------- Data tools ----------
@@ -385,7 +297,9 @@
       const parsed = JSON.parse(await file.text());
       if (!Array.isArray(parsed)) throw new Error("File must contain a list of feeds.");
       if (!window.confirm(`Replace the ${feeds.length} feeds on this device with ${parsed.length} from the file?`)) return;
-      feeds = parsed.filter((f) => f && f.when).map((f) => ({ ...f, id: f.id || newId() }));
+      feeds = parsed
+        .filter((feed) => feed && feed.when)
+        .map((feed) => ({ ...feed, type: "bottle", source: "Formula", id: feed.id || newId() }));
       persist();
       resetForm();
       renderAll();
@@ -477,7 +391,6 @@
   versionBadge.textContent = `v${cacheVersion}`;
   appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${cacheVersion}`;
   whenInput.value = toLocalInput(new Date());
-  selectType("bottle");
   renderAll();
   showPage(location.hash.slice(1));
   updateStatus();
