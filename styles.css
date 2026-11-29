@@ -478,6 +478,148 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .bottom-nav button.active { color: var(--primary); font-weight: 700; }
 .bottom-nav svg { width: 22px; height: 22px; fill: currentColor; }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.last-feeding { padding: 6px 4px 16px; text-align: center; }
+.last-label { display: block; color: var(--muted); font-size: 0.8rem; }
+.last-time { display: block; margin-top: 2px; font-size: 1.9rem; font-weight: 700; line-height: 1.15; }
+.last-detail { display: block; margin-top: 3px; color: var(--muted); font-size: 0.85rem; }
+
+.summary-two .stat { text-align: center; padding: 14px 8px; }
+.summary-two .stat-value { font-size: 1.6rem; }
+.summary-two .stat-label { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+.summary-two .stat-sub { display: none; }
+
+.log-form { padding: 18px 16px 16px; }
+
+.edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.edit-cancel {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.field-block { margin-bottom: 22px; }
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.amount-input {
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 2px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.amount-input::-webkit-outer-spin-button,
+.amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.amount-input:focus {
+  border-color: var(--primary);
+  box-shadow: none;
+}
+
+.when-input {
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 2px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.when-input:focus { border-color: var(--primary); box-shadow: none; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chips button {
+  min-width: 62px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chips button:active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.note-input {
+  min-height: 62px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 1rem;
+  text-align: left;
+}
+
+.save-btn {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save-btn:hover { background: var(--primary-dark); }
+
 .calendar-header {
   display: flex;
   align-items: center;

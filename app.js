@@ -24,6 +24,9 @@
   const appVersion = $("app-version");
   const versionBadge = $("version-badge");
   const updateBtn = $("update-btn");
+  const lastTimeEl = $("last-time");
+  const lastDetailEl = $("last-detail");
+  const editBanner = $("edit-banner");
 
   const pages = {
     feeds: $("page-feeds"),
@@ -123,33 +126,28 @@
   function renderSummary() {
     const todaysFeeds = feedsOnDate(new Date());
     const ml = totalMl(todaysFeeds);
-    const average = todaysFeeds.length ? Math.round(ml / todaysFeeds.length) : 0;
     const last = sortedFeeds(feeds)[0];
 
+    lastTimeEl.textContent = last ? relativeTime(new Date(last.when)) : "—";
+    lastDetailEl.textContent = last
+      ? `Bottle, ${Number(last.amount) || 0} ml at ${timeLabel(new Date(last.when))}`
+      : "No feeds logged yet";
+
     const cards = [
-      { label: "Feeds today", value: String(todaysFeeds.length), sub: "formula bottles" },
-      { label: "Formula today", value: `${ml} ml`, sub: "total volume" },
-      { label: "Average feed", value: `${average} ml`, sub: "per bottle today" },
-      {
-        label: "Last feed",
-        value: last ? relativeTime(new Date(last.when)) : "—",
-        sub: last ? timeLabel(new Date(last.when)) : "nothing logged yet"
-      }
+      { value: String(todaysFeeds.length), label: "feedings today" },
+      { value: `${ml} ml`, label: "bottle today" }
     ];
 
     summaryEl.replaceChildren(...cards.map((card) => {
       const el = document.createElement("div");
       el.className = "stat";
-      const label = document.createElement("span");
-      label.className = "stat-label";
-      label.textContent = card.label;
       const value = document.createElement("span");
       value.className = "stat-value";
       value.textContent = card.value;
-      const sub = document.createElement("span");
-      sub.className = "stat-sub";
-      sub.textContent = card.sub;
-      el.append(label, value, sub);
+      const label = document.createElement("span");
+      label.className = "stat-label";
+      label.textContent = card.label;
+      el.append(value, label);
       return el;
     }));
   }
@@ -316,9 +314,12 @@
     form.reset();
     editingId = null;
     formTitle.textContent = "Log a bottle feed";
-    saveBtn.textContent = "Save feed";
+    saveBtn.textContent = "Save feeding";
+    editBanner.hidden = true;
     cancelEditBtn.hidden = true;
     whenInput.value = toLocalInput(new Date());
+    const last = sortedFeeds(feeds)[0];
+    amountInput.value = last ? String(Number(last.amount) || 70) : "70";
   }
 
   function startEdit(id) {
@@ -330,12 +331,23 @@
     notesInput.value = feed.notes || "";
     formTitle.textContent = "Edit bottle feed";
     saveBtn.textContent = "Save changes";
+    editBanner.hidden = false;
     cancelEditBtn.hidden = false;
     showPage("feeds");
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   cancelEditBtn.addEventListener("click", resetForm);
+
+  document.querySelectorAll("[data-amount]").forEach((button) => {
+    button.addEventListener("click", () => { amountInput.value = button.dataset.amount; });
+  });
+  document.querySelectorAll("[data-minutes]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const minutes = Number(button.dataset.minutes);
+      whenInput.value = toLocalInput(new Date(Date.now() + minutes * 60_000));
+    });
+  });
 
   function deleteFeed(id) {
     if (!window.confirm("Delete this feed?")) return;

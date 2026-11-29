@@ -27,29 +27,52 @@
 
     <main>
       <section id="page-feeds" class="page">
-        <div id="summary" class="summary" aria-label="Today's summary"></div>
+        <div class="last-feeding">
+          <span class="last-label">Last feeding</span>
+          <span id="last-time" class="last-time">—</span>
+          <span id="last-detail" class="last-detail"></span>
+        </div>
 
-        <form id="feed-form" class="card" autocomplete="off">
-          <h2 id="form-title">Log a bottle feed</h2>
+        <div id="summary" class="summary summary-two" aria-label="Today's summary"></div>
 
-          <label>Amount <span class="unit">ml of formula</span>
-            <input id="amount" type="number" min="0" step="1" inputmode="decimal" placeholder="e.g. 120" required>
-          </label>
-
-          <label>When
-            <input id="when" type="datetime-local" required>
-          </label>
-
-          <label>Notes <span class="unit">optional</span>
-            <textarea id="notes" rows="2" placeholder="Anything worth remembering…"></textarea>
-          </label>
-
-          <div class="form-actions">
-            <button id="save-btn" class="primary" type="submit">Save feed</button>
-            <button id="cancel-edit" class="secondary" type="button" hidden>Cancel edit</button>
+        <form id="feed-form" class="card log-form" autocomplete="off">
+          <h2 id="form-title" class="sr-only">Log a bottle feed</h2>
+          <div id="edit-banner" class="edit-banner" hidden>
+            <span>Edit feeding</span>
+            <button id="cancel-edit" class="edit-cancel" type="button">Cancel</button>
           </div>
+
+          <div class="field-block">
+            <label class="field-label" for="amount">Amount (ml)</label>
+            <input id="amount" class="amount-input" type="number" min="0" step="1" inputmode="decimal" placeholder="70" required>
+            <div class="chips" aria-label="Quick amounts">
+              <button type="button" data-amount="70">70</button>
+              <button type="button" data-amount="100">100</button>
+              <button type="button" data-amount="120">120</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label" for="when">Time</label>
+            <input id="when" class="when-input" type="datetime-local" required>
+            <div class="chips" aria-label="Quick times">
+              <button type="button" data-minutes="0">Now</button>
+              <button type="button" data-minutes="-15">15m</button>
+              <button type="button" data-minutes="-30">30m</button>
+              <button type="button" data-minutes="-60">1h</button>
+              <button type="button" data-minutes="-120">2h</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label" for="notes">Note (optional)</label>
+            <textarea id="notes" class="note-input" rows="2" placeholder="Fussy, spit up, new formula..."></textarea>
+          </div>
+
+          <button id="save-btn" class="save-btn" type="submit">Save feeding</button>
         </form>
 
+        <h3 class="date-header">Recent feedings</h3>
         <div id="feed-list" class="feed-list"></div>
         <p id="empty" class="empty" hidden>No feeds yet. Log the first bottle above.</p>
       </section>
