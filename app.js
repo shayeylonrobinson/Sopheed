@@ -13,8 +13,8 @@
   const feedList = $("feed-list");
   const emptyEl = $("empty");
   const statsList = $("stats-list");
-  const calendarGrid = $("calendar-grid");
-  const calendarMonthLabel = $("calendar-month-label");
+  const weekGrid = $("week-grid");
+  const weekLabel = $("week-label");
   const calendarDayTitle = $("calendar-day-title");
   const calendarTotal = $("calendar-total");
   const calendarDayFeeds = $("calendar-day-feeds");
@@ -50,7 +50,13 @@
   let editingId = null;
   const today = new Date();
   let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  let viewingMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  let weekStart = startOfWeek(today);
+
+  function startOfWeek(date) {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    start.setDate(start.getDate() - start.getDay());
+    return start;
+  }
 
   function newId() {
     return (window.crypto && crypto.randomUUID)
@@ -205,54 +211,72 @@
     });
   }
 
-  function renderCalendar() {
-    const year = viewingMonth.getFullYear();
-    const month = viewingMonth.getMonth();
-    calendarMonthLabel.textContent = viewingMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  function renderWeek() {
+    const HOUR_HEIGHT = 44;
+    const days = Array.from({ length: 7 }, (_, i) => new Date(
+      weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i
+    ));
+    weekLabel.textContent = `${days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${
+      days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+    }`;
 
-    const startDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells = [];
-
-    for (let i = 0; i < startDay; i += 1) {
-      const blank = document.createElement("div");
-      blank.className = "calendar-day blank";
-      cells.push(blank);
+    const children = [];
+    const gutter = document.createElement("div");
+    gutter.className = "week-gutter";
+    for (let hour = 0; hour < 24; hour += 1) {
+      const label = document.createElement("span");
+      label.className = "hour-label";
+      label.style.top = `${hour * HOUR_HEIGHT}px`;
+      label.textContent = `${pad(hour)}:00`;
+      gutter.append(label);
     }
+    children.push(gutter);
 
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const date = new Date(year, month, day);
+    days.forEach((date) => {
       const dayFeeds = feedsOnDate(date);
-      const ml = totalMl(dayFeeds);
+      const column = document.createElement("div");
+      column.className = "week-day";
+      if (sameDay(date, new Date())) column.classList.add("today");
+      if (sameDay(date, selectedDate)) column.classList.add("selected");
 
-      const cell = document.createElement("button");
-      cell.type = "button";
-      cell.className = "calendar-day";
-      if (dayFeeds.length) cell.classList.add("has-feeds");
-      if (sameDay(date, new Date())) cell.classList.add("today");
-      if (sameDay(date, selectedDate)) cell.classList.add("selected");
+      const header = document.createElement("button");
+      header.type = "button";
+      header.className = "week-day-header";
 
+      const name = document.createElement("span");
+      name.className = "week-day-name";
+      name.textContent = date.toLocaleDateString(undefined, { weekday: "short" });
       const number = document.createElement("span");
-      number.className = "day-num";
-      number.textContent = String(day);
+      number.className = "week-day-num";
+      number.textContent = String(date.getDate());
       const total = document.createElement("span");
-      total.className = "day-total";
-      total.textContent = ml ? `${ml} ml` : "·";
-      cell.append(number, total);
-      cell.addEventListener("click", () => {
+      total.className = "week-day-ml";
+      total.textContent = totalMl(dayFeeds) ? `${totalMl(dayFeeds)} ml` : "·";
+      header.append(name, number, total);
+      header.addEventListener("click", () => {
         selectedDate = date;
-        renderCalendar();
+        renderWeek();
       });
-      cells.push(cell);
-    }
 
-    const trailing = (7 - (startDay + daysInMonth) % 7) % 7;
-    for (let i = 0; i < trailing; i += 1) {
-      const blank = document.createElement("div");
-      blank.className = "calendar-day blank";
-      cells.push(blank);
-    }
-    calendarGrid.replaceChildren(...cells);
+      const track = document.createElement("div");
+      track.className = "week-track";
+      sortedFeeds(dayFeeds).forEach((feed) => {
+        const when = new Date(feed.when);
+        const minutes = when.getHours() * 60 + when.getMinutes();
+        const marker = document.createElement("button");
+        marker.type = "button";
+        marker.className = "feed-marker";
+        marker.style.top = `${Math.min(Math.round((minutes / 60) * HOUR_HEIGHT), 24 * HOUR_HEIGHT - 24)}px`;
+        marker.textContent = `${timeLabel(when)} · ${Number(feed.amount) || 0} ml`;
+        marker.title = `${timeLabel(when)} — ${Number(feed.amount) || 0} ml (tap to edit)`;
+        marker.addEventListener("click", () => startEdit(feed.id));
+        track.append(marker);
+      });
+
+      column.append(header, track);
+      children.push(column);
+    });
+    weekGrid.replaceChildren(...children);
 
     const selectedFeeds = sortedFeeds(feedsOnDate(selectedDate));
     calendarDayTitle.textContent = fullDateLabel(selectedDate);
@@ -296,7 +320,7 @@
   function renderAll() {
     renderSummary();
     renderFeeds();
-    renderCalendar();
+    renderWeek();
     renderStats();
   }
 
@@ -361,14 +385,20 @@
     resetForm();
   });
 
-  // ---------- Calendar navigation ----------
-  $("prev-month").addEventListener("click", () => {
-    viewingMonth = new Date(viewingMonth.getFullYear(), viewingMonth.getMonth() - 1, 1);
-    renderCalendar();
+  // ---------- Week navigation ----------
+  $("prev-week").addEventListener("click", () => {
+    weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7);
+    renderWeek();
   });
-  $("next-month").addEventListener("click", () => {
-    viewingMonth = new Date(viewingMonth.getFullYear(), viewingMonth.getMonth() + 1, 1);
-    renderCalendar();
+  $("next-week").addEventListener("click", () => {
+    weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7);
+    renderWeek();
+  });
+  $("today-week").addEventListener("click", () => {
+    const now = new Date();
+    weekStart = startOfWeek(now);
+    selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    renderWeek();
   });
 
   // ---------- Data tools ----------

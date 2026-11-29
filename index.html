@@ -79,14 +79,15 @@
 
       <section id="page-calendar" class="page" hidden>
         <div class="calendar-header">
-          <button id="prev-month" class="icon-btn" type="button" aria-label="Previous month">‹</button>
-          <h2 id="calendar-month-label"></h2>
-          <button id="next-month" class="icon-btn" type="button" aria-label="Next month">›</button>
+          <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week">‹</button>
+          <h2 id="week-label"></h2>
+          <button id="next-week" class="icon-btn" type="button" aria-label="Next week">›</button>
         </div>
-        <div class="calendar-weekdays" aria-hidden="true">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        <button id="today-week" class="secondary today-week" type="button">This week</button>
+        <div class="week-scroll">
+          <div id="week-grid" class="week-grid"></div>
         </div>
-        <div id="calendar-grid" class="calendar-grid"></div>
+        <p class="hint">Each column is one day. Tap a feed block to edit it; scroll sideways to see all seven days.</p>
         <div class="calendar-detail card">
           <h3 id="calendar-day-title"></h3>
           <p id="calendar-total" class="calendar-total"></p>

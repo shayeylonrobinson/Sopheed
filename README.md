@@ -9,7 +9,7 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 - Formula-only bottle logging: amount in ml, time, and optional notes
 - Quick amount (70/100/120) and time (Now/15m/30m/1h/2h) shortcuts
 - Edit or delete any feed from the list or calendar
-- Today summary, calendar view with daily ml totals, and a 7-day ml bar graph
+- Today summary, weekly calendar with an hourly timetable and tappable feed markers, and a 7-day ml bar graph
 - Export/import JSON backups
 - Optional Google Drive sync: automatic backup, polling for caregiver changes, and sharing via Drive permissions
 - Works offline; changes queue locally and sync when back online
