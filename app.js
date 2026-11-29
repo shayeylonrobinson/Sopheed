@@ -164,11 +164,11 @@
 
   function valueFromKg(kg, unit) {
     const value = unit === "lb" ? Number(kg) / 0.45359237 : Number(kg);
-    return Number(value.toFixed(unit === "lb" ? 2 : 3));
+    return Number(value.toFixed(3));
   }
 
   function weightNumber(kg) {
-    return Number(valueFromKg(kg, weightUnit).toFixed(weightUnit === "lb" ? 1 : 2));
+    return Number(valueFromKg(kg, weightUnit).toFixed(3));
   }
 
   function weightText(kg) {
