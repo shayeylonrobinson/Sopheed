@@ -1,13 +1,13 @@
 {
-  "name": "PWA Demo - Task Collaboration with GDrive",
-  "short_name": "Task Collab",
-  "description": "An offline-capable task list that syncs its data file to your own Google Drive and supports collaboration.",
+  "name": "Sopheed - Baby Feeding Tracker",
+  "short_name": "Sopheed",
+  "description": "A simple offline-first app to log your baby's feeds.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f5fa",
-  "theme_color": "#4f46e5",
+  "background_color": "#f7f5f2",
+  "theme_color": "#0f766e",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -4,12 +4,12 @@ import struct
 import zlib
 from pathlib import Path
 
-BG = (79, 70, 229)    # indigo
+BG = (15, 118, 110)   # teal
 FG = (255, 255, 255)  # white
 
 
 def png(size, outer, inner):
-    """Square icon: indigo background with a white ring centred in it."""
+    """Square icon: teal background with a white ring centred in it."""
     c = size / 2
     r_out, r_in = outer * size, inner * size
     rows = bytearray()
