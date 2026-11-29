@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PWA Demo - Task Collaboration with GDrive</title>
+  <meta name="description" content="A small installable, offline-capable Progressive Web App demo.">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">PWA Demo - Task Collaboration with GDrive</div>
+      <nav class="nav" aria-label="Pages">
+        <button class="nav-item active" type="button" data-page="tasks" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" />
+            <path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17" />
+          </svg>
+          <span>Tasks</span>
+        </button>
+        <button class="nav-item" type="button" data-page="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span id="status" class="status" role="status">Checking…</span>
+        <div id="sidebar-user" class="sidebar-user" hidden>
+          <img id="sidebar-avatar" class="avatar" alt="" referrerpolicy="no-referrer">
+          <div class="sidebar-user-text">
+            <span id="sidebar-name" class="sidebar-name"></span>
+            <span id="sidebar-drive" class="sidebar-drive" hidden></span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header>
+        <h1 id="page-title">Tasks</h1>
+        <div class="mobile-topbar" aria-label="Account and connection">
+          <div id="mobile-user" class="sidebar-user mobile-user" hidden>
+            <img id="mobile-avatar" class="avatar" alt="" referrerpolicy="no-referrer">
+            <div class="sidebar-user-text">
+              <span id="mobile-name" class="sidebar-name"></span>
+              <span id="mobile-drive" class="sidebar-drive" hidden></span>
+            </div>
+          </div>
+          <span id="mobile-status" class="status mobile-status" role="status">Online</span>
+          <button id="mobile-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section id="page-login" class="page login-page" hidden>
+          <div class="login-card">
+            <h2>Sign in to continue</h2>
+            <p>Your tasks and settings are tied to your Google account. Signing in also connects Drive so your changes are backed up automatically.</p>
+            <div id="auth" class="auth auth-login"></div>
+            <p class="setup-note">Your data file lives in your own Google Drive and nothing else in your Drive is accessed.</p>
+          </div>
+        </section>
+
+        <section id="page-tasks" class="page" hidden>
+          <form id="task-form" autocomplete="off">
+            <input id="task-input" type="text" placeholder="Add a task…" aria-label="New task" required>
+            <button type="submit">Add</button>
+          </form>
+
+          <ul id="task-list"></ul>
+          <p id="empty" class="empty" hidden>No tasks yet. Add one above. It works offline too.</p>
+        </section>
+
+        <section id="page-settings" class="page" hidden>
+          <article class="setup-card">
+            <h2>Account &amp; Drive</h2>
+            <p class="setup-intro">Your state is backed up in your own Google Drive. The app only accesses this one data file — nothing else in your Drive.</p>
+            <div class="sync-row">
+              <span id="sync-state" class="sync-state" role="status">Local only</span>
+              <button id="connect-drive" class="secondary" type="button" hidden>Connect Drive</button>
+              <button id="settings-signout" class="secondary" type="button">Sign out</button>
+            </div>
+            <p id="sync-detail" class="sync-detail"></p>
+            <a id="open-in-drive" class="drive-link" href="#" target="_blank" rel="noopener" hidden>Open data file in Drive ↗</a>
+            <p id="last-sync" class="sync-detail" hidden>Last synced: —</p>
+          </article>
+
+          <article class="setup-card">
+            <h2>Share your file with others</h2>
+            <p class="setup-intro">Your data file stays in your Google Drive. Invite people as editors and their changes will merge with yours.</p>
+            <ol class="setup-steps">
+              <li>Enter a collaborator's Google email below and click <strong>Share</strong>.</li>
+              <li>They receive a Google Drive notification with editor access to <strong>data.json</strong> in the <strong>PWA Demo</strong> folder.</li>
+              <li>They open this app, go to Settings → <strong>Open a file shared with you</strong>, and select the file once. After that, edits sync automatically.</li>
+            </ol>
+            <p class="setup-note">You can manage or revoke access at any time in Google Drive.</p>
+            <form id="share-form" class="share-form" hidden>
+              <input id="share-email" type="email" placeholder="Collaborator's email" aria-label="Collaborator email" required>
+              <button type="submit">Share</button>
+            </form>
+            <p id="invite-note" class="share-note" role="status"></p>
+          </article>
+
+          <article class="setup-card">
+            <h2>Open a file shared with you</h2>
+            <p class="setup-intro">If someone has shared their task collaboration data file with you, load it here to collaborate on the same document.</p>
+            <ol class="setup-steps">
+              <li>Click <strong>Open shared file</strong> below.</li>
+              <li>In the Google picker, choose <strong>Shared with me</strong> and select <strong>data.json</strong>.</li>
+              <li>Google's narrow Drive permission requires this one-time step. Your local state will be merged into the shared file.</li>
+            </ol>
+            <p class="setup-note">The app checks for changes every 60 seconds while it is open.</p>
+            <button id="open-shared" class="secondary" type="button" hidden>Open shared file</button>
+            <p id="open-note" class="share-note" role="status"></p>
+          </article>
+
+          <p id="app-version" class="app-version"></p>
+        </section>
+      </main>
+
+      <footer>
+        <small>Tasks are saved on this device and synced to your Google Drive when connected. <span id="sw-state"></span></small>
+      </footer>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="version.js"></script>
+  <script src="auth.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
