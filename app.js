@@ -23,6 +23,8 @@
   const dataNote = $("data-note");
   const importInput = $("import-input");
   const appVersion = $("app-version");
+  const versionBadge = $("version-badge");
+  const updateBtn = $("update-btn");
 
   const pages = {
     feeds: $("page-feeds"),
@@ -434,16 +436,46 @@
   window.addEventListener("offline", updateStatus);
 
   // ---------- Service worker ----------
+  let waitingWorker = null;
+  let shouldReload = false;
+
+  updateBtn.addEventListener("click", () => {
+    if (!waitingWorker) return;
+    shouldReload = true;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  });
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!shouldReload) return;
+    shouldReload = false;
+    window.location.reload();
+  });
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch((err) => {
+      navigator.serviceWorker.register("sw.js").then((reg) => {
+        const offerUpdate = (worker) => {
+          waitingWorker = worker;
+          updateBtn.hidden = false;
+        };
+        if (reg.waiting) offerUpdate(reg.waiting);
+        reg.addEventListener("updatefound", () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) offerUpdate(worker);
+          });
+        });
+      }).catch((err) => {
         console.error("Service worker registration failed:", err);
       });
     });
   }
 
   // ---------- Start ----------
-  appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${window.APP_CACHE_VERSION || "?"}`;
+  const cacheVersion = window.APP_CACHE_VERSION || "?";
+  versionBadge.textContent = `v${cacheVersion}`;
+  appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${cacheVersion}`;
   whenInput.value = toLocalInput(new Date());
   selectType("bottle");
   renderAll();

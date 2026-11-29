@@ -103,6 +103,35 @@ html, body {
 .status.online::before { background: #22c55e; }
 .status.offline::before { background: var(--danger); }
 
+.topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.version-badge {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.update-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: var(--accent);
+  color: #1f2937;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 main { padding: 16px; }
 
 .page > h2 {
