@@ -34,10 +34,11 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
+  // Navigations go to the network first so a new deployment shows up right away.
+  // Offline, fall back to the cached app shell.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request, { cache: "reload" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
@@ -45,10 +46,22 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => {
-          if (request.mode === "navigate") return caches.match("./index.html");
-          return Response.error();
-        });
+        .catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
+    );
+    return;
+  }
+
+  // Static assets are cache-first; they only change when the cache version bumps.
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
     })
   );
 });
