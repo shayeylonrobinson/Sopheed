@@ -1,6 +1,6 @@
-# Sopheed — Baby Feeding Tracker
+# Sopheed — Baby Feeding & Weight Tracker
 
-An installable, offline-first PWA for logging your baby's formula bottle feeds, with optional Google Drive backup and sharing.
+An installable, offline-first PWA for logging your baby's formula bottle feeds and weight, with optional Google Drive backup and sharing.
 
 Live app: https://shayeylonrobinson.github.io/Sopheed/
 
@@ -10,7 +10,8 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 - Quick amount (70/100/120) and time (Now/15m/30m/1h/2h) shortcuts
 - Edit or delete any feed from the list or calendar
 - Today summary, weekly calendar with an hourly timetable and tappable feed markers, and a 7-day ml bar graph
-- Export/import JSON backups
+- Weight tracking with kg/lb entry, a weight-over-time line graph, change trend, and editable history
+- Export/import JSON backups for feeds and weights
 - Optional Google Drive sync: automatic backup, polling for caregiver changes, and sharing via Drive permissions
 - Works offline; changes queue locally and sync when back online
 

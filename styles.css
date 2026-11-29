@@ -471,12 +471,12 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   cursor: pointer;
 }
 
 .bottom-nav button.active { color: var(--primary); font-weight: 700; }
-.bottom-nav svg { width: 22px; height: 22px; fill: currentColor; }
+.bottom-nav svg { width: 20px; height: 20px; fill: currentColor; }
 
 .setup-card {
   margin-bottom: 14px;
@@ -672,6 +672,58 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .save-btn:hover { background: var(--primary-dark); }
+
+.weight-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  gap: 12px;
+  align-items: end;
+}
+
+.weight-fields select.when-input {
+  min-height: 46px;
+  font-size: 1rem;
+}
+
+.weight-graph-card {
+  margin: 14px 0;
+  padding: 14px;
+}
+
+.weight-graph-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.weight-graph-head h3 { margin: 0; font-size: 1rem; }
+
+.weight-trend {
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.weight-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.weight-grid { stroke: var(--border); stroke-width: 1; }
+.weight-axis-label { fill: var(--muted); font-size: 9px; }
+.weight-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weight-dot { fill: var(--card); stroke: var(--primary); stroke-width: 2.5; }
+.weight-dot:hover { fill: var(--primary); }
 
 .today-week { display: block; margin: 0 auto 10px; }
 

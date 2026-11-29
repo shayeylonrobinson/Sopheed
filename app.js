@@ -1,5 +1,6 @@
 (() => {
   const LEGACY_KEY = "sopheed-feeds-v1";
+  const WEIGHT_UNIT_KEY = "sopheed-weight-unit";
   const $ = (id) => document.getElementById(id);
 
   const form = $("feed-form");
@@ -37,17 +38,40 @@
   const inviteNote = $("invite-note");
   const openSharedBtn = $("open-shared");
   const openNote = $("open-note");
+  const weightForm = $("weight-form");
+  const weightAmountInput = $("weight-amount");
+  const weightUnitSelect = $("weight-unit");
+  const weightDateInput = $("weight-date");
+  const weightSaveBtn = $("weight-save");
+  const weightCancelEditBtn = $("weight-cancel-edit");
+  const weightEditBanner = $("weight-edit-banner");
+  const weightSummaryEl = $("weight-summary");
+  const weightGraphEl = $("weight-graph");
+  const weightGraphEmptyEl = $("weight-graph-empty");
+  const weightTrendEl = $("weight-trend");
+  const weightListEl = $("weight-list");
+  const weightEmptyEl = $("weight-empty");
 
   const pages = {
     feeds: $("page-feeds"),
     calendar: $("page-calendar"),
     stats: $("page-stats"),
+    weight: $("page-weight"),
     data: $("page-data")
   };
   const navButtons = document.querySelectorAll(".bottom-nav button");
 
   let feeds = [];
   let editingId = null;
+  let weights = [];
+  let editingWeightId = null;
+  let weightUnit = "kg";
+  try {
+    const savedUnit = localStorage.getItem(WEIGHT_UNIT_KEY);
+    if (savedUnit === "kg" || savedUnit === "lb") weightUnit = savedUnit;
+  } catch {
+    /* ignore */
+  }
   const today = new Date();
   let selectedDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   let weekStart = startOfWeek(today);
@@ -117,6 +141,126 @@
 
   function sortedFeeds(list) {
     return list.slice().sort((a, b) => new Date(b.when) - new Date(a.when));
+  }
+
+  function toDateInput(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  function dateFromInput(value) {
+    const parts = String(value || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return new Date();
+    return new Date(parts[0], parts[1] - 1, parts[2], 12);
+  }
+
+  function shortDateLabel(date) {
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function kgFrom(value, unit) {
+    const number = Number(value);
+    return unit === "lb" ? number * 0.45359237 : number;
+  }
+
+  function valueFromKg(kg, unit) {
+    const value = unit === "lb" ? Number(kg) / 0.45359237 : Number(kg);
+    return Number(value.toFixed(unit === "lb" ? 2 : 3));
+  }
+
+  function weightNumber(kg) {
+    return Number(valueFromKg(kg, weightUnit).toFixed(weightUnit === "lb" ? 1 : 2));
+  }
+
+  function weightText(kg) {
+    return `${weightNumber(kg)} ${weightUnit}`;
+  }
+
+  function sortedWeights(list, ascending = false) {
+    return list.slice().sort((a, b) => {
+      const diff = new Date(a.when) - new Date(b.when);
+      return ascending ? diff : -diff;
+    });
+  }
+
+  function svgNode(name, attrs, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function buildWeightGraph(points) {
+    const width = 320;
+    const height = 190;
+    const left = 36;
+    const right = 12;
+    const top = 14;
+    const bottom = 42;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const svg = svgNode("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": `Weight graph with ${points.length} entries`
+    });
+
+    const values = points.map((item) => Number(item.kg) || 0);
+    let minKg = Math.min(...values);
+    let maxKg = Math.max(...values);
+    const padding = Math.max(0.25, (maxKg - minKg) * 0.2);
+    minKg = Math.max(0, minKg - padding);
+    maxKg += padding;
+    if (maxKg <= minKg) maxKg = minKg + 1;
+
+    for (let i = 0; i <= 2; i += 1) {
+      const y = top + (plotHeight / 2) * i;
+      const valueKg = maxKg - ((maxKg - minKg) / 2) * i;
+      svg.append(svgNode("line", {
+        class: "weight-grid", x1: left, y1: y.toFixed(1), x2: width - right, y2: y.toFixed(1)
+      }));
+      svg.append(svgNode("text", {
+        class: "weight-axis-label", x: left - 5, y: (y + 3).toFixed(1), "text-anchor": "end"
+      }, String(weightNumber(valueKg))));
+    }
+
+    const coords = points.map((item, i) => {
+      const x = points.length === 1
+        ? left + plotWidth / 2
+        : left + (i / (points.length - 1)) * plotWidth;
+      const y = top + ((maxKg - (Number(item.kg) || 0)) / (maxKg - minKg)) * plotHeight;
+      return { item, x, y };
+    });
+
+    if (coords.length > 1) {
+      svg.append(svgNode("polyline", {
+        class: "weight-line",
+        points: coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
+      }));
+    }
+
+    coords.forEach((point) => {
+      const circle = svgNode("circle", {
+        class: "weight-dot", cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 4.5
+      });
+      circle.append(svgNode("title", {},
+        `${shortDateLabel(new Date(point.item.when))}: ${weightText(point.item.kg)}`));
+      svg.append(circle);
+    });
+
+    const labelIndexes = points.length <= 4
+      ? points.map((_, i) => i)
+      : [0, Math.floor((points.length - 1) / 2), points.length - 1];
+    labelIndexes.forEach((i) => {
+      const point = coords[i];
+      svg.append(svgNode("text", {
+        class: "weight-axis-label",
+        x: point.x.toFixed(1),
+        y: height - 12,
+        "text-anchor": "middle"
+      }, shortDateLabel(new Date(point.item.when))));
+    });
+
+    return svg;
   }
 
   // ---------- Rendering ----------
@@ -317,11 +461,88 @@
     }));
   }
 
+  function weightItemElement(weight) {
+    const date = new Date(weight.when);
+    const item = document.createElement("div");
+    item.className = "feed-item weight-entry";
+
+    const time = document.createElement("div");
+    time.className = "feed-time";
+    time.textContent = shortDateLabel(date);
+
+    const main = document.createElement("div");
+    main.className = "feed-main";
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Weight";
+    const detail = document.createElement("span");
+    detail.className = "feed-detail";
+    detail.textContent = weightText(weight.kg);
+    main.append(badge, detail);
+
+    const actions = document.createElement("div");
+    actions.className = "feed-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => startWeightEdit(weight.id));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "danger-link";
+    del.textContent = "Delete";
+    del.addEventListener("click", () => deleteWeight(weight.id));
+    actions.append(edit, del);
+
+    item.append(time, main, actions);
+    return item;
+  }
+
+  function renderWeight() {
+    const ascending = sortedWeights(weights, true);
+    const first = ascending[0];
+    const latest = ascending[ascending.length - 1];
+    const changeKg = first && latest ? (Number(latest.kg) || 0) - (Number(first.kg) || 0) : 0;
+
+    const cards = [
+      { value: latest ? weightText(latest.kg) : "—", label: "latest weight" },
+      {
+        value: first && latest && ascending.length > 1
+          ? `${changeKg > 0 ? "+" : changeKg < 0 ? "−" : ""}${weightText(Math.abs(changeKg))}`
+          : "—",
+        label: "change since first"
+      }
+    ];
+
+    weightSummaryEl.replaceChildren(...cards.map((card) => {
+      const el = document.createElement("div");
+      el.className = "stat";
+      const value = document.createElement("span");
+      value.className = "stat-value";
+      value.textContent = card.value;
+      const label = document.createElement("span");
+      label.className = "stat-label";
+      label.textContent = card.label;
+      el.append(value, label);
+      return el;
+    }));
+
+    weightGraphEl.replaceChildren(...(ascending.length ? [buildWeightGraph(ascending)] : []));
+    weightGraphEmptyEl.hidden = ascending.length > 0;
+    weightTrendEl.textContent = ascending.length > 1
+      ? `${changeKg > 0 ? "↑" : changeKg < 0 ? "↓" : "→"} ${weightText(Math.abs(changeKg))} since ${shortDateLabel(new Date(first.when))}`
+      : "Add two or more weights to see the change";
+
+    const recent = sortedWeights(weights);
+    weightEmptyEl.hidden = recent.length > 0;
+    weightListEl.replaceChildren(...recent.map(weightItemElement));
+  }
+
   function renderAll() {
     renderSummary();
     renderFeeds();
     renderWeek();
     renderStats();
+    renderWeight();
   }
 
   // ---------- Form ----------
@@ -401,16 +622,77 @@
     renderWeek();
   });
 
+  // ---------- Weight form ----------
+  function resetWeightForm() {
+    weightForm.reset();
+    editingWeightId = null;
+    weightSaveBtn.textContent = "Save weight";
+    weightEditBanner.hidden = true;
+    weightUnitSelect.value = weightUnit;
+    weightDateInput.value = toDateInput(new Date());
+    const latest = sortedWeights(weights)[0];
+    weightAmountInput.value = latest ? String(valueFromKg(latest.kg, weightUnit)) : "";
+  }
+
+  function startWeightEdit(id) {
+    const weight = weights.find((item) => item.id === id);
+    if (!weight) return;
+    editingWeightId = id;
+    weightAmountInput.value = String(valueFromKg(weight.kg, weightUnit));
+    weightDateInput.value = toDateInput(new Date(weight.when));
+    weightSaveBtn.textContent = "Save changes";
+    weightEditBanner.hidden = false;
+    showPage("weight");
+    weightForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function deleteWeight(id) {
+    if (!window.confirm("Delete this weight entry?")) return;
+    AppSync.remove("weights", id);
+    if (editingWeightId === id) resetWeightForm();
+  }
+
+  weightCancelEditBtn.addEventListener("click", resetWeightForm);
+
+  weightUnitSelect.addEventListener("change", () => {
+    const nextUnit = weightUnitSelect.value === "lb" ? "lb" : "kg";
+    const raw = Number(weightAmountInput.value);
+    if (raw > 0) {
+      weightAmountInput.value = String(valueFromKg(kgFrom(raw, weightUnit), nextUnit));
+    }
+    weightUnit = nextUnit;
+    try {
+      localStorage.setItem(WEIGHT_UNIT_KEY, weightUnit);
+    } catch {
+      /* ignore */
+    }
+    weightUnitSelect.value = weightUnit;
+    renderWeight();
+  });
+
+  weightForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const raw = Number(weightAmountInput.value);
+    const kg = kgFrom(raw, weightUnit);
+    if (!(raw > 0) || !(kg > 0)) return;
+    AppSync.upsert("weights", editingWeightId || newId(), {
+      kg,
+      when: dateFromInput(weightDateInput.value).toISOString(),
+      updatedAt: Date.now()
+    });
+    resetWeightForm();
+  });
+
   // ---------- Data tools ----------
   $("export-btn").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(feeds, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ feeds, weights }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `sopheed-feeds-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `sopheed-data-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    dataNote.textContent = `Exported ${feeds.length} feed${feeds.length === 1 ? "" : "s"}.`;
+    dataNote.textContent = `Exported ${feeds.length} feed${feeds.length === 1 ? "" : "s"} and ${weights.length} weight${weights.length === 1 ? "" : "s"}.`;
   });
 
   importInput.addEventListener("change", async () => {
@@ -418,15 +700,31 @@
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (!Array.isArray(parsed)) throw new Error("File must contain a list of feeds.");
-      if (!window.confirm(`Replace the ${feeds.length} feeds on this device with ${parsed.length} from the file?`)) return;
+      const source = parsed && typeof parsed === "object" ? parsed : {};
+      const feedList = Array.isArray(parsed) ? parsed : (Array.isArray(source.feeds) ? source.feeds : []);
+      const weightList = Array.isArray(parsed) ? [] : (Array.isArray(source.weights) ? source.weights : []);
+      if (!Array.isArray(parsed) && !Array.isArray(source.feeds) && !Array.isArray(source.weights)) {
+        throw new Error("File must contain feeds or weights.");
+      }
+      if (!window.confirm(`Replace this device's ${feeds.length} feeds and ${weights.length} weights with ${feedList.length} feeds and ${weightList.length} weights from the file?`)) return;
+
       AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
-      parsed.filter((feed) => feed && feed.when).forEach((feed) => {
+      AppSync.list("weights").forEach((weight) => AppSync.remove("weights", weight.id));
+      feedList.filter((feed) => feed && feed.when).forEach((feed) => {
         const { id, ...patch } = feed;
         AppSync.upsert("feeds", id || newId(), { ...patch, type: "bottle", source: "Formula" });
       });
+      weightList.filter((weight) => weight && weight.when).forEach((weight) => {
+        const { id, kg, amount, ...patch } = weight;
+        AppSync.upsert("weights", id || newId(), {
+          ...patch,
+          kg: Number(kg === undefined ? amount : kg) || 0,
+          updatedAt: weight.updatedAt || Date.now()
+        });
+      });
       resetForm();
-      dataNote.textContent = `Imported ${parsed.length} feed${parsed.length === 1 ? "" : "s"}.`;
+      resetWeightForm();
+      dataNote.textContent = `Imported ${feedList.length} feed${feedList.length === 1 ? "" : "s"} and ${weightList.length} weight${weightList.length === 1 ? "" : "s"}.`;
     } catch (err) {
       dataNote.textContent = `Import failed: ${err.message}`;
     } finally {
@@ -435,10 +733,12 @@
   });
 
   $("clear-btn").addEventListener("click", () => {
-    if (!window.confirm("Delete all feeds? This also removes them from Google Drive if connected.")) return;
+    if (!window.confirm("Delete all feeds and weights? This also removes them from Google Drive if connected.")) return;
     AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
+    AppSync.list("weights").forEach((weight) => AppSync.remove("weights", weight.id));
     resetForm();
-    dataNote.textContent = "All feeds were deleted.";
+    resetWeightForm();
+    dataNote.textContent = "All feeds and weights were deleted.";
   });
 
   // ---------- Drive sync UI ----------
@@ -506,7 +806,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { feeds: "Feeds", calendar: "Calendar", stats: "Stats", data: "Data" };
+    const titles = { feeds: "Feeds", calendar: "Calendar", stats: "Stats", weight: "Weight", data: "Data" };
     document.title = `${titles[page]} · Sopheed`;
     if (location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
   }
@@ -587,11 +887,16 @@
 
   AppSync.onChange((snapshot) => {
     feeds = snapshot.collections.feeds || [];
+    weights = snapshot.collections.weights || [];
     renderAll();
   });
 
   whenInput.value = toLocalInput(new Date());
   amountInput.value = "70";
+  weightUnitSelect.value = weightUnit;
+  weightDateInput.value = toDateInput(new Date());
+  const startingWeight = sortedWeights(weights)[0];
+  weightAmountInput.value = startingWeight ? String(valueFromKg(startingWeight.kg, weightUnit)) : "";
   showPage(location.hash.slice(1));
   updateStatus();
 })();
