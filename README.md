@@ -27,7 +27,7 @@ Sync is disabled until you add your own Google Cloud credentials to `config.js`.
 5. Create an **API key**. Restrict it to your HTTP referrers and to the **Google Picker API**.
 6. Put the client ID and API key in `config.js` as `googleClientId` and `googleDriveApiKey`.
 
-The app creates a `Sopheed/feeding-data.json` file in your own Drive. Use the Data tab to sign in, invite a caregiver by email, or open a file shared with you.
+The app creates a `Sopheed/feeding-data.json` file in your own Drive. Use the Settings tab to sign in, invite a caregiver by email, or open a file shared with you.
 
 Google's browser access token is short-lived. Sopheed caches it locally so closing and reopening the app resumes sync automatically until the token expires; after that, tap **Connect Drive** once to renew it.
 

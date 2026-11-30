@@ -27,6 +27,9 @@
   const editBanner = $("edit-banner");
   const syncStateEl = $("sync-state");
   const syncDetailEl = $("sync-detail");
+  const driveSourceEl = $("drive-source");
+  const lastSyncEl = $("last-sync");
+  const appVersion = $("app-version");
   const openDriveLink = $("open-in-drive");
   const connectBtn = $("connect-drive");
   const syncNowBtn = $("sync-now");
@@ -59,6 +62,7 @@
 
   let feeds = [];
   let editingId = null;
+  let lastSyncValue = null;
   let weights = [];
   let editingWeightId = null;
   let weightUnit = "kg";
@@ -959,11 +963,36 @@
     resetWeightForm();
   });
 
+  // ---------- Last sync display ----------
+  function formatLastSync(timestamp) {
+    const date = new Date(timestamp);
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function renderLastSync(timestamp) {
+    lastSyncEl.hidden = !timestamp;
+    if (!timestamp) return;
+    const label = formatLastSync(timestamp);
+    lastSyncEl.textContent = `Last synced: ${label}`;
+    lastSyncEl.title = label;
+  }
+
+  setInterval(() => renderLastSync(lastSyncValue), 60000);
+
   // ---------- Drive sync UI ----------
   AppSync.onStatus((info) => {
     syncStateEl.textContent = info.message;
     syncStateEl.className = `sync-state ${info.state}`;
     syncDetailEl.textContent = info.fileLabel || "";
+    const sourceText = info.source === "shared"
+      ? "Syncing to: Shared file"
+      : info.source === "own" ? "Syncing to: My Drive" : "";
+    driveSourceEl.hidden = !sourceText;
+    driveSourceEl.textContent = sourceText;
+    driveSourceEl.title = info.fileLabel || "";
+    lastSyncValue = info.lastSyncAt || null;
+    renderLastSync(lastSyncValue);
     openDriveLink.hidden = !info.fileId;
     if (info.fileId) openDriveLink.href = `https://drive.google.com/file/d/${encodeURIComponent(info.fileId)}/view`;
     connectBtn.hidden = !info.needsConnect;
@@ -978,6 +1007,8 @@
     syncNowBtn.hidden = true;
     shareForm.hidden = true;
     openSharedBtn.hidden = true;
+    driveSourceEl.hidden = true;
+    lastSyncEl.hidden = true;
   });
 
   connectBtn.addEventListener("click", () => {
@@ -1024,7 +1055,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { feeds: "Feeds", calendar: "History", stats: "Stats", weight: "Weight", data: "Data" };
+    const titles = { feeds: "Feeds", calendar: "History", stats: "Stats", weight: "Weight", data: "Settings" };
     document.title = `${titles[page]} · Sopheed`;
     if (location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
   }
@@ -1061,7 +1092,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=18", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=19", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
@@ -1084,6 +1115,7 @@
   // ---------- Start ----------
   const cacheVersion = window.APP_CACHE_VERSION || "?";
   versionBadge.textContent = `v${cacheVersion}`;
+  appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${cacheVersion}`;
 
   // Move feeds from the earlier local-only version into the sync document.
   try {

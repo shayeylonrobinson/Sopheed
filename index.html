@@ -6,10 +6,10 @@
   <title>Sopheed · Baby Feeding & Weight Tracker</title>
   <meta name="description" content="A simple offline-first app to log your baby's formula bottle feeds and weight.">
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="manifest.webmanifest?v=18">
-  <link rel="icon" href="icons/icon.svg?v=18" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="manifest" href="manifest.webmanifest?v=19">
+  <link rel="icon" href="icons/icon.svg?v=19" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=19">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <div class="app">
@@ -154,31 +154,52 @@
       </section>
 
       <section id="page-data" class="page" hidden>
-        <h2>Google Drive sync</h2>
         <article class="setup-card">
-          <p class="setup-intro">Sign in to back up your feeding log to your own Google Drive. Changes sync automatically, and the app still works offline.</p>
+          <h2>Account &amp; Drive</h2>
+          <p class="setup-intro">Feeds and weights stay on this device, and are backed up to your own Google Drive when connected. The app only accesses this one data file — nothing else in your Drive.</p>
           <div class="sync-row">
             <span id="sync-state" class="sync-state" role="status">Local only</span>
             <button id="connect-drive" class="secondary" type="button" hidden>Connect Drive</button>
             <button id="sync-now" class="secondary" type="button" hidden>Sync now</button>
           </div>
+          <p id="drive-source" class="sync-detail" hidden></p>
           <p id="sync-detail" class="sync-detail"></p>
           <a id="open-in-drive" class="drive-link" href="#" target="_blank" rel="noopener" hidden>Open data file in Drive ↗</a>
+          <p id="last-sync" class="sync-detail" hidden>Last synced: —</p>
           <div id="auth" class="auth"></div>
+          <p class="setup-note">Google access is cached on this device, so closing and reopening the app resumes sync automatically. Use <strong>Sign out</strong> above to disconnect.</p>
         </article>
 
         <article class="setup-card">
-          <h3>Share with a caregiver</h3>
-          <p class="setup-intro">Invite someone by email and they can edit the same feeding log. They open this app, sign in with Google, and choose <strong>Open a shared file</strong> once.</p>
+          <h2>Share with a caregiver</h2>
+          <p class="setup-intro">Your data file stays in your Google Drive. Invite someone as an editor and their changes will merge with yours.</p>
+          <ol class="setup-steps">
+            <li>Enter their Google email below and tap <strong>Invite</strong>.</li>
+            <li>They receive a Google Drive notification with editor access to <strong>feeding-data.json</strong> in the <strong>Sopheed</strong> folder.</li>
+            <li>They open this app, go to <strong>Settings → Open a file shared with you</strong>, and select the file once. After that, edits sync automatically.</li>
+          </ol>
+          <p class="setup-note">You can manage or revoke access at any time in Google Drive.</p>
           <form id="share-form" class="share-form" hidden>
             <input id="share-email" type="email" placeholder="Caregiver's email" aria-label="Caregiver email" required>
             <button type="submit">Invite</button>
           </form>
-          <button id="open-shared" class="secondary" type="button" hidden>Open a shared file</button>
           <p id="invite-note" class="share-note" role="status"></p>
+        </article>
+
+        <article class="setup-card">
+          <h2>Open a file shared with you</h2>
+          <p class="setup-intro">If a caregiver has shared their Sopheed data file with you, load it here to work on the same feeding log.</p>
+          <ol class="setup-steps">
+            <li>Tap <strong>Open a shared file</strong> below.</li>
+            <li>In the Google picker, choose <strong>Shared with me</strong> and select <strong>feeding-data.json</strong>.</li>
+            <li>Google's narrow Drive permission requires this one-time step. Your local records will be merged into the shared file.</li>
+          </ol>
+          <p class="setup-note">The app checks for changes automatically while it is open.</p>
+          <button id="open-shared" class="secondary" type="button" hidden>Open a shared file</button>
           <p id="open-note" class="share-note" role="status"></p>
         </article>
 
+        <p id="app-version" class="app-version"></p>
       </section>
     </main>
 
@@ -201,15 +222,15 @@
       </button>
       <button type="button" data-page="data">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm9 4a9 9 0 0 0-.18-1.8l2-1.56-2-3.46-2.36.95a9 9 0 0 0-3.12-1.8L14.8 2H9.2L8.66 5.33a9 9 0 0 0-3.12 1.8L3.18 6.18l-2 3.46 2 1.56A9 9 0 0 0 3 13c0 .61.06 1.21.18 1.8l-2 1.56 2 3.46 2.36-.95a9 9 0 0 0 3.12 1.8l.54 3.33h5.6l.54-3.33a9 9 0 0 0 3.12-1.8l2.36.95 2-3.46-2-1.56c.12-.59.18-1.19.18-1.8z"/></svg>
-        <span>Data</span>
+        <span>Settings</span>
       </button>
     </nav>
   </div>
 
-  <script src="config.js?v=18"></script>
-  <script src="version.js?v=18"></script>
-  <script src="auth.js?v=18"></script>
-  <script src="sync.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="config.js?v=19"></script>
+  <script src="version.js?v=19"></script>
+  <script src="auth.js?v=19"></script>
+  <script src="sync.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

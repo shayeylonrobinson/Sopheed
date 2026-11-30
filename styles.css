@@ -477,7 +477,21 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .setup-card h2, .setup-card h3 { margin: 0 0 8px; font-size: 1rem; }
-.setup-intro { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
+.setup-intro { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+.setup-steps {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.setup-steps li { margin-bottom: 6px; }
+.setup-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
 
 .sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
@@ -517,8 +531,15 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .google-connect:hover, .share-form button:hover { background: var(--primary-dark); }
 .signout { background: transparent; border: 1px solid var(--border); color: var(--text); }
 
-.share-form { display: flex; gap: 8px; margin: 10px 0; }
-.share-form input { flex: 1; margin: 0; }
+.share-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.share-form input { flex: 1 1 160px; min-width: 0; margin: 0; }
+
+.app-version {
+  margin: 14px 0 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
 
 .sr-only {
   position: absolute;
