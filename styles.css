@@ -553,6 +553,12 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .summary-two .stat-label { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
 .summary-two .stat-sub { display: none; }
 
+.summary-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.summary-three .stat { text-align: center; padding: 12px 6px; }
+.summary-three .stat-value { font-size: 1.15rem; }
+.summary-three .stat-label { text-transform: none; letter-spacing: 0; font-size: 0.72rem; }
+.summary-three .stat-sub { display: none; }
+
 .log-form { padding: 18px 16px 16px; }
 
 .edit-banner {
@@ -700,12 +706,18 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 
 .weight-graph-head h3 { margin: 0; font-size: 1rem; }
 
-.weight-trend {
-  color: var(--primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: right;
+.weight-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.72rem;
 }
+.weight-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend-line { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.legend-line.weight-key { background: var(--primary); }
+.legend-line.rate-key { background: var(--accent); }
 
 .weight-graph svg {
   display: block;
@@ -714,7 +726,11 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .weight-grid { stroke: var(--border); stroke-width: 1; }
+.weight-tick { stroke: var(--border); stroke-width: 1; }
 .weight-axis-label { fill: var(--muted); font-size: 9px; }
+.rate-axis-label { fill: var(--accent); font-size: 9px; font-weight: 700; }
+.weight-axis-title { fill: var(--muted); font-size: 9px; font-weight: 700; }
+.rate-axis-title { fill: var(--accent); font-size: 9px; font-weight: 700; }
 .weight-line {
   fill: none;
   stroke: var(--primary);
@@ -724,6 +740,19 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 .weight-dot { fill: var(--card); stroke: var(--primary); stroke-width: 2.5; }
 .weight-dot:hover { fill: var(--primary); }
+.rate-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rate-dot { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+.rate-dot:hover { fill: var(--accent); }
+
+.weight-entry .birth-badge { background: var(--accent); }
+.weight-meta { margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
 
 .today-week { display: block; margin: 0 auto 10px; }
 

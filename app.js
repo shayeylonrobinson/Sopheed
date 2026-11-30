@@ -48,7 +48,6 @@
   const weightSummaryEl = $("weight-summary");
   const weightGraphEl = $("weight-graph");
   const weightGraphEmptyEl = $("weight-graph-empty");
-  const weightTrendEl = $("weight-trend");
   const weightListEl = $("weight-list");
   const weightEmptyEl = $("weight-empty");
 
@@ -190,6 +189,139 @@
     });
   }
 
+  // WHO Child Growth Standards: weight-for-age GIRLS, 0-24 months.
+  // Each row is [completed months, L, M (median kg), S]. Percentiles are
+  // estimated by interpolating these published values at the entry's age.
+  const WHO_GIRLS_WFA = [
+    [0, 0.3809, 3.2322, 0.14171],
+    [1, 0.1714, 4.1873, 0.13724],
+    [2, 0.0962, 5.1282, 0.13000],
+    [3, 0.0402, 5.8458, 0.12619],
+    [4, -0.0050, 6.4237, 0.12402],
+    [5, -0.0430, 6.8985, 0.12274],
+    [6, -0.0756, 7.2970, 0.12204],
+    [7, -0.1039, 7.6422, 0.12178],
+    [8, -0.1288, 7.9487, 0.12181],
+    [9, -0.1507, 8.2254, 0.12199],
+    [10, -0.1700, 8.4800, 0.12223],
+    [11, -0.1872, 8.7192, 0.12247],
+    [12, -0.2024, 8.9481, 0.12268],
+    [13, -0.2158, 9.1699, 0.12283],
+    [14, -0.2278, 9.3870, 0.12294],
+    [15, -0.2384, 9.6008, 0.12299],
+    [16, -0.2478, 9.8124, 0.12303],
+    [17, -0.2562, 10.0226, 0.12306],
+    [18, -0.2637, 10.2315, 0.12309],
+    [19, -0.2703, 10.4393, 0.12315],
+    [20, -0.2762, 10.6464, 0.12323],
+    [21, -0.2815, 10.8534, 0.12335],
+    [22, -0.2862, 11.0608, 0.12350],
+    [23, -0.2903, 11.2688, 0.12369],
+    [24, -0.2941, 11.4775, 0.12390]
+  ];
+  const DAYS_PER_MONTH = 30.4375;
+
+  function utcDay(date) {
+    const d = new Date(date);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  }
+
+  function daysBetween(from, to) {
+    return Math.round(utcDay(to) - utcDay(from));
+  }
+
+  function rateFor(list, index) {
+    if (index <= 0) return null;
+    const days = daysBetween(list[index - 1].when, list[index].when);
+    if (!(days > 0)) return null;
+    return ((Number(list[index].kg) || 0) - (Number(list[index - 1].kg) || 0)) * 1000 / days;
+  }
+
+  function formatRate(rate) {
+    if (rate === null || !Number.isFinite(rate)) return "—";
+    const amount = Math.abs(rate) >= 100 ? Math.round(Math.abs(rate)) : Number(Math.abs(rate).toFixed(1));
+    return `${rate > 0 ? "+" : rate < 0 ? "−" : ""}${amount} g/day`;
+  }
+
+  function normalCdf(z) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989422804014327 * Math.exp(-z * z / 2);
+    const p = d * t * (0.319381530
+      + t * (-0.356563782
+        + t * (1.781477937
+          + t * (-1.821255978 + t * 1.330274429))));
+    return z >= 0 ? 1 - p : p;
+  }
+
+  function girlWeightPercentile(kg, ageDays) {
+    const weight = Number(kg);
+    if (!(weight > 0)) return null;
+    const months = Math.min(24, Math.max(0, ageDays / DAYS_PER_MONTH));
+    let i = 0;
+    while (i < WHO_GIRLS_WFA.length - 2 && WHO_GIRLS_WFA[i + 1][0] < months) i += 1;
+    const a = WHO_GIRLS_WFA[i];
+    const b = WHO_GIRLS_WFA[i + 1];
+    const t = b[0] === a[0] ? 0 : (months - a[0]) / (b[0] - a[0]);
+    const l = a[1] + (b[1] - a[1]) * t;
+    const m = a[2] + (b[2] - a[2]) * t;
+    const s = a[3] + (b[3] - a[3]) * t;
+    const z = Math.abs(l) < 1e-6
+      ? Math.log(weight / m) / s
+      : (Math.pow(weight / m, l) - 1) / (l * s);
+    return Math.max(0.135, Math.min(99.865, normalCdf(z) * 100));
+  }
+
+  function percentileLabel(percentile) {
+    if (percentile === null || !Number.isFinite(percentile)) return "—";
+    const n = Math.max(1, Math.min(99, Math.round(percentile)));
+    const mod100 = n % 100;
+    const suffix = mod100 >= 11 && mod100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+    return `${n}${suffix} percentile`;
+  }
+
+  function ageLabel(days) {
+    if (days <= 0) return "Birth";
+    if (days < 21) return `${days} day${days === 1 ? "" : "s"}`;
+    if (days < 90) return `${Math.round(days / 7)} wk`;
+    return `${Math.round(days / DAYS_PER_MONTH)} mo`;
+  }
+
+  function niceStep(range, targetTicks) {
+    if (!(range > 0)) return 1;
+    const fraction = range / targetTicks;
+    const exponent = Math.floor(Math.log10(fraction));
+    const base = Math.pow(10, exponent);
+    const normalized = fraction / base;
+    const chosen = [1, 2, 2.5, 5, 10].find((step) => step >= normalized) || 10;
+    return chosen * base;
+  }
+
+  function niceDomain(min, max, targetTicks, anchorAtZero = false) {
+    let low = Number(min);
+    let high = Number(max);
+    if (!Number.isFinite(low) || !Number.isFinite(high)) return { min: 0, max: 1, ticks: [0, 0.5, 1] };
+    if (high <= low) {
+      const pad = Math.max(Math.abs(high) * 0.1, 0.5);
+      low -= pad;
+      high += pad;
+    }
+    if (anchorAtZero && low >= 0) low = 0;
+    if (anchorAtZero && high <= 0) high = 0;
+    const pad = (high - low) * 0.08;
+    const step = niceStep((high - low) + (anchorAtZero ? pad : pad * 2), targetTicks);
+    low = anchorAtZero && low === 0 ? 0 : Math.floor((low - pad) / step) * step;
+    high = anchorAtZero && high === 0 ? 0 : Math.ceil((high + pad) / step) * step;
+    const ticks = [];
+    for (let value = low; value <= high + step / 1000; value += step) {
+      ticks.push(Number(value.toFixed(6)));
+    }
+    return { min: low, max: high, ticks };
+  }
+
+  function axisNumber(value) {
+    return String(Number(value.toFixed(2)));
+  }
+
   function svgNode(name, attrs, text) {
     const node = document.createElementNS("http://www.w3.org/2000/svg", name);
     Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
@@ -197,56 +329,81 @@
     return node;
   }
 
-  function buildWeightGraph(points) {
-    const width = 320;
-    const height = 190;
-    const left = 36;
-    const right = 12;
-    const top = 14;
+  function buildWeightGraph(points, rates) {
+    const width = 360;
+    const height = 220;
+    const left = 42;
+    const right = 52;
+    const top = 18;
     const bottom = 42;
     const plotWidth = width - left - right;
     const plotHeight = height - top - bottom;
     const svg = svgNode("svg", {
       viewBox: `0 0 ${width} ${height}`,
       role: "img",
-      "aria-label": `Weight graph with ${points.length} entries`
+      "aria-label": `Weight and daily change graph with ${points.length} entries`
     });
 
-    const values = points.map((item) => Number(item.kg) || 0);
-    let minKg = Math.min(...values);
-    let maxKg = Math.max(...values);
-    const padding = Math.max(0.25, (maxKg - minKg) * 0.2);
-    minKg = Math.max(0, minKg - padding);
-    maxKg += padding;
-    if (maxKg <= minKg) maxKg = minKg + 1;
+    const shownValues = points.map((item) => valueFromKg(Number(item.kg) || 0, weightUnit));
+    const weightDomain = niceDomain(Math.min(...shownValues), Math.max(...shownValues), 6);
+    const rateValues = rates.filter((rate) => rate !== null && Number.isFinite(rate));
+    const rateDomain = niceDomain(
+      Math.min(0, ...rateValues),
+      Math.max(0, ...rateValues),
+      4,
+      true
+    );
 
-    for (let i = 0; i <= 2; i += 1) {
-      const y = top + (plotHeight / 2) * i;
-      const valueKg = maxKg - ((maxKg - minKg) / 2) * i;
+    const yWeight = (value) => top
+      + ((weightDomain.max - value) / (weightDomain.max - weightDomain.min)) * plotHeight;
+    const yRate = (value) => top
+      + ((rateDomain.max - value) / (rateDomain.max - rateDomain.min)) * plotHeight;
+
+    weightDomain.ticks.forEach((value) => {
+      const y = yWeight(value);
       svg.append(svgNode("line", {
         class: "weight-grid", x1: left, y1: y.toFixed(1), x2: width - right, y2: y.toFixed(1)
       }));
       svg.append(svgNode("text", {
         class: "weight-axis-label", x: left - 5, y: (y + 3).toFixed(1), "text-anchor": "end"
-      }, String(weightNumber(valueKg))));
-    }
-
-    const coords = points.map((item, i) => {
-      const x = points.length === 1
-        ? left + plotWidth / 2
-        : left + (i / (points.length - 1)) * plotWidth;
-      const y = top + ((maxKg - (Number(item.kg) || 0)) / (maxKg - minKg)) * plotHeight;
-      return { item, x, y };
+      }, axisNumber(value)));
     });
 
-    if (coords.length > 1) {
+    rateDomain.ticks.forEach((value) => {
+      const y = yRate(value);
+      svg.append(svgNode("line", {
+        class: "weight-tick", x1: width - right, y1: y.toFixed(1), x2: width - right + 4, y2: y.toFixed(1)
+      }));
+      svg.append(svgNode("text", {
+        class: "rate-axis-label", x: width - right + 7, y: (y + 3).toFixed(1), "text-anchor": "start"
+      }, axisNumber(value)));
+    });
+
+    svg.append(svgNode("text", {
+      class: "weight-axis-title", x: left - 5, y: 9, "text-anchor": "end"
+    }, weightUnit));
+    svg.append(svgNode("text", {
+      class: "rate-axis-title", x: width - right + 7, y: 9, "text-anchor": "start"
+    }, "g/day"));
+
+    const coords = points.map((item, i) => ({
+      item,
+      x: points.length === 1
+        ? left + plotWidth / 2
+        : left + (i / (points.length - 1)) * plotWidth
+    }));
+
+    const weightCoords = coords.map((point) => ({
+      ...point,
+      y: yWeight(valueFromKg(Number(point.item.kg) || 0, weightUnit))
+    }));
+    if (weightCoords.length > 1) {
       svg.append(svgNode("polyline", {
         class: "weight-line",
-        points: coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
+        points: weightCoords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
       }));
     }
-
-    coords.forEach((point) => {
+    weightCoords.forEach((point) => {
       const circle = svgNode("circle", {
         class: "weight-dot", cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 4.5
       });
@@ -255,17 +412,36 @@
       svg.append(circle);
     });
 
+    const rateCoords = coords
+      .map((point, i) => (rates[i] === null || !Number.isFinite(rates[i])
+        ? null
+        : { ...point, rate: rates[i], y: yRate(rates[i]) }))
+      .filter(Boolean);
+    if (rateCoords.length > 1) {
+      svg.append(svgNode("polyline", {
+        class: "rate-line",
+        points: rateCoords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
+      }));
+    }
+    rateCoords.forEach((point) => {
+      const circle = svgNode("circle", {
+        class: "rate-dot", cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 3.5
+      });
+      circle.append(svgNode("title", {},
+        `${shortDateLabel(new Date(point.item.when))}: ${formatRate(point.rate)}`));
+      svg.append(circle);
+    });
+
     const labelIndexes = points.length <= 4
       ? points.map((_, i) => i)
       : [0, Math.floor((points.length - 1) / 2), points.length - 1];
     labelIndexes.forEach((i) => {
-      const point = coords[i];
       svg.append(svgNode("text", {
         class: "weight-axis-label",
-        x: point.x.toFixed(1),
+        x: coords[i].x.toFixed(1),
         y: height - 12,
         "text-anchor": "middle"
-      }, shortDateLabel(new Date(point.item.when))));
+      }, shortDateLabel(new Date(points[i].when))));
     });
 
     return svg;
@@ -475,7 +651,7 @@
     }));
   }
 
-  function weightItemElement(weight) {
+  function weightItemElement(weight, birth, isBirth) {
     const date = new Date(weight.when);
     const item = document.createElement("div");
     item.className = "feed-item weight-entry";
@@ -484,15 +660,22 @@
     time.className = "feed-time";
     time.textContent = shortDateLabel(date);
 
+    const ageDays = birth ? daysBetween(birth.when, weight.when) : 0;
+    const percentile = girlWeightPercentile(weight.kg, ageDays);
+
     const main = document.createElement("div");
     main.className = "feed-main";
     const badge = document.createElement("span");
     badge.className = "badge";
-    badge.textContent = "Weight";
+    if (isBirth) badge.classList.add("birth-badge");
+    badge.textContent = isBirth ? "Birth" : "Weight";
     const detail = document.createElement("span");
     detail.className = "feed-detail";
     detail.textContent = weightText(weight.kg);
-    main.append(badge, detail);
+    const meta = document.createElement("div");
+    meta.className = "weight-meta";
+    meta.textContent = `${ageLabel(ageDays)} · ${percentileLabel(percentile)} (WHO girls)`;
+    main.append(badge, detail, meta);
 
     const actions = document.createElement("div");
     actions.className = "feed-actions";
@@ -513,17 +696,21 @@
 
   function renderWeight() {
     const ascending = sortedWeights(weights, true);
-    const first = ascending[0];
-    const latest = ascending[ascending.length - 1];
-    const changeKg = first && latest ? (Number(latest.kg) || 0) - (Number(first.kg) || 0) : 0;
+    const birth = ascending[0] || null;
+    const latest = ascending[ascending.length - 1] || null;
+    const rates = ascending.map((_, i) => rateFor(ascending, i));
+    const latestRate = rates.length ? rates[rates.length - 1] : null;
+    const latestAgeDays = birth && latest ? daysBetween(birth.when, latest.when) : 0;
+    const latestPercentile = latest ? girlWeightPercentile(latest.kg, latestAgeDays) : null;
 
     const cards = [
       { value: latest ? weightText(latest.kg) : "—", label: "latest weight" },
+      { value: ascending.length > 1 ? formatRate(latestRate) : "—", label: "rate of change" },
       {
-        value: first && latest && ascending.length > 1
-          ? `${changeKg > 0 ? "+" : changeKg < 0 ? "−" : ""}${weightText(Math.abs(changeKg))}`
+        value: latest
+          ? percentileLabel(latestPercentile).replace(" percentile", " %ile")
           : "—",
-        label: "change since first"
+        label: "girl percentile"
       }
     ];
 
@@ -540,15 +727,15 @@
       return el;
     }));
 
-    weightGraphEl.replaceChildren(...(ascending.length ? [buildWeightGraph(ascending)] : []));
+    weightGraphEl.replaceChildren(...(ascending.length
+      ? [buildWeightGraph(ascending, rates)]
+      : []));
     weightGraphEmptyEl.hidden = ascending.length > 0;
-    weightTrendEl.textContent = ascending.length > 1
-      ? `${changeKg > 0 ? "↑" : changeKg < 0 ? "↓" : "→"} ${weightText(Math.abs(changeKg))} since ${shortDateLabel(new Date(first.when))}`
-      : "Add two or more weights to see the change";
 
     const recent = sortedWeights(weights);
     weightEmptyEl.hidden = recent.length > 0;
-    weightListEl.replaceChildren(...recent.map(weightItemElement));
+    weightListEl.replaceChildren(...recent.map((weight) =>
+      weightItemElement(weight, birth, !!birth && weight.id === birth.id)));
   }
 
   function renderAll() {
@@ -857,7 +1044,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=15", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=16", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
