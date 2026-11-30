@@ -641,6 +641,7 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .step-btn:active { background: var(--primary); color: #fff; }

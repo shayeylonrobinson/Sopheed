@@ -1106,7 +1106,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=24", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=25", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
