@@ -64,6 +64,8 @@
   let syncing = false;
   let queued = false;
   let authGeneration = 0;
+  let silentResumeCount = 0;
+  let lastSilentResumeAt = 0;
   let pushTimer = null;
   let pollTimer = null;
   let syncState = "local";
@@ -739,6 +741,34 @@
     });
   }
 
+  function silentDriveResume(generation) {
+    setStatus("connecting", "Checking saved Drive access…");
+    // Silent renewal only: no popup outside a user gesture.
+    return window.AppAuth.getAccessToken({ silentOnly: true })
+      .then(() => {
+        if (generation !== authGeneration) return;
+        return finishConnect(generation);
+      })
+      .catch(() => {
+        if (generation !== authGeneration) return;
+        setStatus("ready", fileId
+          ? "Click Connect Drive to resume syncing."
+          : "Click Connect Drive to back up in Drive.");
+      });
+  }
+
+  function trySilentResume() {
+    if (!profile || !navigator.onLine || syncing || silentResumeCount > 0) return;
+    const now = Date.now();
+    if (now - lastSilentResumeAt < 1000) return;
+    lastSilentResumeAt = now;
+    silentResumeCount += 1;
+    const generation = ++authGeneration;
+    silentDriveResume(generation).finally(() => {
+      silentResumeCount -= 1;
+    });
+  }
+
   function handleAuth(auth) {
     const next = auth.signedIn && auth.profile && auth.profile.sub ? auth.profile : null;
     profile = next;
@@ -761,18 +791,12 @@
       fileId = null;
     }
     etag = etagFor(fileId);
-    setStatus("connecting", "Checking saved Drive access…");
 
     const generation = ++authGeneration;
-    // Silent renewal only here: no popup outside a user gesture.
-    window.AppAuth.getAccessToken({ silentOnly: true })
-      .then(() => finishConnect(generation))
-      .catch(() => {
-        if (generation !== authGeneration) return;
-        setStatus("ready", fileId
-          ? "Click Connect Drive to resume syncing."
-          : "Click Connect Drive to back up in Drive.");
-      });
+    silentResumeCount += 1;
+    silentDriveResume(generation).finally(() => {
+      silentResumeCount -= 1;
+    });
   }
 
   // ---------- Picker (needed by drive.file to access a file shared by someone else) ----------
@@ -916,6 +940,11 @@
   };
 
   window.AppAuth.onAuthChange(handleAuth);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") trySilentResume();
+  });
+  window.addEventListener("focus", trySilentResume);
+  window.addEventListener("pageshow", trySilentResume);
   window.addEventListener("online", () => {
     if (profile && fileId) runSync("pull");
   });
