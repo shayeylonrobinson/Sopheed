@@ -945,6 +945,9 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   position: absolute;
   left: 3px;
   right: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
   min-height: 23px;
   padding: 2px 4px;
   border: 0;
@@ -957,6 +960,17 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   text-align: left;
   cursor: pointer;
   overflow: hidden;
+}
+.feed-marker-icon {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+.feed-marker-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .feed-marker.amount-high { --marker-bg: var(--amount-high); --marker-text: var(--amount-on-color); }
