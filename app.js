@@ -23,7 +23,6 @@
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const MINUTE_OPTIONS = [0, 15, 30, 45];
   let pickerDate = new Date();
-  const notesInput = $("notes");
   const summaryEl = $("summary");
   const feedList = $("feed-list");
   const emptyEl = $("empty");
@@ -145,21 +144,6 @@
     });
   }
 
-  function updateWheelDepth(wheel) {
-    const center = wheel.scrollTop / WHEEL_ITEM_HEIGHT;
-    [...wheel.children].forEach((item, i) => {
-      const delta = i - center;
-      const distance = Math.min(Math.abs(delta), 2.5);
-      const angle = Math.max(-68, Math.min(68, -delta * 62));
-      const scale = Math.max(0.6, 1 - distance * 0.2);
-      const opacity = Math.max(0.12, 1 - distance * 0.62);
-      item.style.transformOrigin = delta < 0 ? "center bottom" : delta > 0 ? "center top" : "center center";
-      item.style.transform = `rotateX(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-      item.style.opacity = opacity.toFixed(2);
-      item.style.zIndex = String(20 - Math.round(distance * 10));
-    });
-  }
-
   function renderWheel(part, values, selectedValue, format) {
     const wheel = wheels[part];
     const index = Math.max(0, values.indexOf(selectedValue));
@@ -174,7 +158,6 @@
     wheel.dataset.selected = String(index);
     wheel.scrollTop = index * WHEEL_ITEM_HEIGHT;
     markWheelSelected(wheel, index);
-    updateWheelDepth(wheel);
   }
 
   function commitPickerDate() {
@@ -202,7 +185,6 @@
 
   Object.entries(wheels).forEach(([part, wheel]) => {
     wheel.addEventListener("scroll", () => {
-      updateWheelDepth(wheel);
       const index = Math.max(0, Math.min(
         wheel.children.length - 1,
         Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT)
@@ -240,6 +222,17 @@
       if (!item) return;
       const index = [...wheel.children].indexOf(item);
       wheel.scrollTo({ top: index * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
+    });
+
+    timePickerEl.querySelectorAll(`[data-step-part="${part}"]`).forEach((button) => {
+      button.addEventListener("click", () => {
+        const index = Math.max(0, Math.min(
+          wheel.children.length - 1,
+          Number(wheel.dataset.selected) + Number(button.dataset.delta)
+        ));
+        wheel.scrollTop = index * WHEEL_ITEM_HEIGHT;
+        wheel.dispatchEvent(new Event("scroll"));
+      });
     });
   });
 
@@ -712,12 +705,6 @@
     detail.className = "feed-detail";
     detail.textContent = `${Number(feed.amount) || 0} ml`;
     main.append(icon, badge, detail);
-    if (feed.notes) {
-      const notes = document.createElement("div");
-      notes.className = "feed-notes";
-      notes.textContent = feed.notes;
-      main.append(notes);
-    }
 
     const actions = document.createElement("div");
     actions.className = "feed-actions";
@@ -989,7 +976,6 @@
     editingId = id;
     amountInput.value = feed.amount || "";
     setPickerDate(new Date(feed.when));
-    notesInput.value = feed.notes || "";
     formTitle.textContent = "Edit bottle feed";
     saveBtn.textContent = "Save changes";
     editBanner.hidden = false;
@@ -1017,14 +1003,15 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    const existing = editingId ? feeds.find((item) => item.id === editingId) : null;
     const record = {
       type: "bottle",
       source: "Formula",
       amount: Number(amountInput.value) || 0,
       when: fromInput(whenInput.value).toISOString(),
-      notes: notesInput.value.trim(),
       updatedAt: Date.now()
     };
+    if (existing && existing.notes) record.notes = existing.notes;
 
     AppSync.upsert("feeds", editingId || newId(), record);
     resetForm();
@@ -1230,7 +1217,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=28", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=29", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;

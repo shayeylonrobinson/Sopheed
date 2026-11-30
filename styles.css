@@ -392,13 +392,6 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .amount-mid .feed-detail { color: var(--amount-mid); }
 .amount-low .feed-detail { color: var(--amount-low); }
 
-.feed-notes {
-  margin-top: 3px;
-  font-size: 0.82rem;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
 .feed-actions {
   display: flex;
   flex-direction: column;
@@ -693,23 +686,13 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .wheel {
-  height: 132px;
-  padding: 44px 0;
+  height: 44px;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   border-radius: 10px;
-  background:
-    linear-gradient(
-      to bottom,
-      transparent 0 44px,
-      rgba(15, 118, 110, 0.08) 44px 88px,
-      transparent 88px
-    ),
-    var(--bg);
-  perspective: 220px;
-  -webkit-perspective: 220px;
+  background: var(--bg);
 }
 
 .wheel::-webkit-scrollbar { display: none; }
@@ -725,9 +708,6 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   user-select: none;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  will-change: transform, opacity;
 }
 
 .wheel-item.selected {
@@ -735,6 +715,25 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   font-size: 1rem;
   font-weight: 700;
 }
+
+.wheel-step {
+  width: 100%;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wheel-step-up { margin-bottom: 4px; }
+.wheel-step-down { margin-top: 4px; }
+.wheel-step:active { background: var(--primary); color: #fff; }
 
 .when-input {
   width: 100%;
@@ -750,15 +749,6 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .when-input:focus { border-color: var(--primary); box-shadow: none; }
-
-.note-input {
-  min-height: 62px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  font-size: 1rem;
-  text-align: left;
-}
 
 .save-btn {
   width: 100%;

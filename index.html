@@ -6,10 +6,10 @@
   <title>Sopheed · Baby Feeding & Weight Tracker</title>
   <meta name="description" content="A simple offline-first app to log your baby's formula bottle feeds and weight.">
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="manifest.webmanifest?v=28">
-  <link rel="icon" href="icons/icon.svg?v=28" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=28">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="manifest" href="manifest.webmanifest?v=29">
+  <link rel="icon" href="icons/icon.svg?v=29" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=29">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <div class="app">
@@ -56,31 +56,36 @@
             <div id="time-picker" class="time-picker" role="group" aria-labelledby="when-label">
               <div class="wheel-wrap">
                 <span class="wheel-caption">Year</span>
+                <button class="wheel-step wheel-step-up" type="button" data-step-part="year" data-delta="-1" aria-label="Previous year">−</button>
                 <div class="wheel" data-part="year" role="listbox" aria-label="Year"></div>
+                <button class="wheel-step wheel-step-down" type="button" data-step-part="year" data-delta="1" aria-label="Next year">+</button>
               </div>
               <div class="wheel-wrap">
                 <span class="wheel-caption">Month</span>
+                <button class="wheel-step wheel-step-up" type="button" data-step-part="month" data-delta="-1" aria-label="Previous month">−</button>
                 <div class="wheel" data-part="month" role="listbox" aria-label="Month"></div>
+                <button class="wheel-step wheel-step-down" type="button" data-step-part="month" data-delta="1" aria-label="Next month">+</button>
               </div>
               <div class="wheel-wrap">
                 <span class="wheel-caption">Date</span>
+                <button class="wheel-step wheel-step-up" type="button" data-step-part="day" data-delta="-1" aria-label="Previous date">−</button>
                 <div class="wheel" data-part="day" role="listbox" aria-label="Date"></div>
+                <button class="wheel-step wheel-step-down" type="button" data-step-part="day" data-delta="1" aria-label="Next date">+</button>
               </div>
               <div class="wheel-wrap">
                 <span class="wheel-caption">Hour</span>
+                <button class="wheel-step wheel-step-up" type="button" data-step-part="hour" data-delta="-1" aria-label="Previous hour">−</button>
                 <div class="wheel" data-part="hour" role="listbox" aria-label="Hour"></div>
+                <button class="wheel-step wheel-step-down" type="button" data-step-part="hour" data-delta="1" aria-label="Next hour">+</button>
               </div>
               <div class="wheel-wrap">
                 <span class="wheel-caption">Min</span>
+                <button class="wheel-step wheel-step-up" type="button" data-step-part="minute" data-delta="-1" aria-label="Previous minute">−</button>
                 <div class="wheel" data-part="minute" role="listbox" aria-label="Minute"></div>
+                <button class="wheel-step wheel-step-down" type="button" data-step-part="minute" data-delta="1" aria-label="Next minute">+</button>
               </div>
             </div>
             <input id="when" type="hidden">
-          </div>
-
-          <div class="field-block">
-            <label class="field-label" for="notes">Note (optional)</label>
-            <textarea id="notes" class="note-input" rows="2" placeholder="Fussy, spit up, new formula..."></textarea>
           </div>
 
           <button id="save-btn" class="save-btn" type="submit">Save feeding</button>
@@ -240,10 +245,10 @@
     </nav>
   </div>
 
-  <script src="config.js?v=28"></script>
-  <script src="version.js?v=28"></script>
-  <script src="auth.js?v=28"></script>
-  <script src="sync.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="config.js?v=29"></script>
+  <script src="version.js?v=29"></script>
+  <script src="auth.js?v=29"></script>
+  <script src="sync.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
