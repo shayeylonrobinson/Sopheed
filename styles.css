@@ -693,13 +693,23 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .wheel {
-  height: 44px;
+  height: 132px;
+  padding: 44px 0;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   border-radius: 10px;
-  background: var(--bg);
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 0 44px,
+      rgba(15, 118, 110, 0.08) 44px 88px,
+      transparent 88px
+    ),
+    var(--bg);
+  perspective: 220px;
+  -webkit-perspective: 220px;
 }
 
 .wheel::-webkit-scrollbar { display: none; }
@@ -715,6 +725,9 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 
 .wheel-item.selected {

@@ -145,6 +145,21 @@
     });
   }
 
+  function updateWheelDepth(wheel) {
+    const center = wheel.scrollTop / WHEEL_ITEM_HEIGHT;
+    [...wheel.children].forEach((item, i) => {
+      const delta = i - center;
+      const distance = Math.min(Math.abs(delta), 2.5);
+      const angle = Math.max(-68, Math.min(68, -delta * 62));
+      const scale = Math.max(0.6, 1 - distance * 0.2);
+      const opacity = Math.max(0.12, 1 - distance * 0.62);
+      item.style.transformOrigin = delta < 0 ? "center bottom" : delta > 0 ? "center top" : "center center";
+      item.style.transform = `rotateX(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+      item.style.opacity = opacity.toFixed(2);
+      item.style.zIndex = String(20 - Math.round(distance * 10));
+    });
+  }
+
   function renderWheel(part, values, selectedValue, format) {
     const wheel = wheels[part];
     const index = Math.max(0, values.indexOf(selectedValue));
@@ -159,6 +174,7 @@
     wheel.dataset.selected = String(index);
     wheel.scrollTop = index * WHEEL_ITEM_HEIGHT;
     markWheelSelected(wheel, index);
+    updateWheelDepth(wheel);
   }
 
   function commitPickerDate() {
@@ -186,6 +202,7 @@
 
   Object.entries(wheels).forEach(([part, wheel]) => {
     wheel.addEventListener("scroll", () => {
+      updateWheelDepth(wheel);
       const index = Math.max(0, Math.min(
         wheel.children.length - 1,
         Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT)
@@ -1213,7 +1230,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=27", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=28", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
