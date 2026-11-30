@@ -20,9 +20,6 @@
   const calendarTotal = $("calendar-total");
   const calendarDayFeeds = $("calendar-day-feeds");
   const onlineStatus = $("online-status");
-  const dataNote = $("data-note");
-  const importInput = $("import-input");
-  const appVersion = $("app-version");
   const versionBadge = $("version-badge");
   const updateBtn = $("update-btn");
   const lastTimeEl = $("last-time");
@@ -253,22 +250,43 @@
     return z >= 0 ? 1 - p : p;
   }
 
-  function girlWeightPercentile(kg, ageDays) {
-    const weight = Number(kg);
-    if (!(weight > 0)) return null;
+  const WHO_GIRL_PERCENTILES = [
+    { z: -1.880794, label: "3rd" },
+    { z: -1.036433, label: "15th" },
+    { z: 0, label: "50th" },
+    { z: 1.036433, label: "85th" },
+    { z: 1.880794, label: "97th" }
+  ];
+
+  function whoGirlLms(ageDays) {
     const months = Math.min(24, Math.max(0, ageDays / DAYS_PER_MONTH));
     let i = 0;
     while (i < WHO_GIRLS_WFA.length - 2 && WHO_GIRLS_WFA[i + 1][0] < months) i += 1;
     const a = WHO_GIRLS_WFA[i];
     const b = WHO_GIRLS_WFA[i + 1];
     const t = b[0] === a[0] ? 0 : (months - a[0]) / (b[0] - a[0]);
-    const l = a[1] + (b[1] - a[1]) * t;
-    const m = a[2] + (b[2] - a[2]) * t;
-    const s = a[3] + (b[3] - a[3]) * t;
+    return {
+      l: a[1] + (b[1] - a[1]) * t,
+      m: a[2] + (b[2] - a[2]) * t,
+      s: a[3] + (b[3] - a[3]) * t
+    };
+  }
+
+  function girlWeightPercentile(kg, ageDays) {
+    const weight = Number(kg);
+    if (!(weight > 0)) return null;
+    const { l, m, s } = whoGirlLms(ageDays);
     const z = Math.abs(l) < 1e-6
       ? Math.log(weight / m) / s
       : (Math.pow(weight / m, l) - 1) / (l * s);
     return Math.max(0.135, Math.min(99.865, normalCdf(z) * 100));
+  }
+
+  function whoGirlWeightAtZ(ageDays, z) {
+    const { l, m, s } = whoGirlLms(ageDays);
+    return Math.abs(l) < 1e-6
+      ? m * Math.exp(s * z)
+      : m * Math.pow(1 + l * s * z, 1 / l);
   }
 
   function percentileLabel(percentile) {
@@ -329,7 +347,7 @@
     return node;
   }
 
-  function buildWeightGraph(points, rates) {
+  function buildWeightGraph(points) {
     const width = 360;
     const height = 220;
     const left = 42;
@@ -341,23 +359,39 @@
     const svg = svgNode("svg", {
       viewBox: `0 0 ${width} ${height}`,
       role: "img",
-      "aria-label": `Weight and daily change graph with ${points.length} entries`
+      "aria-label": `Weight graph with WHO girl percentile curves and ${points.length} entries`
     });
 
+    const birth = points[0];
+    const ages = points.map((item) => daysBetween(birth.when, item.when));
+    const minAge = Math.min(...ages);
+    const maxAge = Math.max(...ages);
+    const ageRange = maxAge - minAge;
+    const xForAge = (age) => (ageRange > 0
+      ? left + ((age - minAge) / ageRange) * plotWidth
+      : left + plotWidth / 2);
+
     const shownValues = points.map((item) => valueFromKg(Number(item.kg) || 0, weightUnit));
-    const weightDomain = niceDomain(Math.min(...shownValues), Math.max(...shownValues), 6);
-    const rateValues = rates.filter((rate) => rate !== null && Number.isFinite(rate));
-    const rateDomain = niceDomain(
-      Math.min(0, ...rateValues),
-      Math.max(0, ...rateValues),
-      4,
-      true
+    const percentileSamples = WHO_GIRL_PERCENTILES.map((percentile) => {
+      const steps = Math.max(24, Math.min(120, ageRange));
+      const samples = [];
+      for (let i = 0; i <= steps; i += 1) {
+        const age = minAge + (ageRange * i) / steps;
+        const kg = whoGirlWeightAtZ(age, percentile.z);
+        samples.push({ age, value: valueFromKg(kg, weightUnit) });
+      }
+      return { ...percentile, samples };
+    });
+    const referenceValues = percentileSamples.flatMap((series) =>
+      series.samples.map((sample) => sample.value));
+    const weightDomain = niceDomain(
+      Math.min(...shownValues, ...referenceValues),
+      Math.max(...shownValues, ...referenceValues),
+      6
     );
 
     const yWeight = (value) => top
       + ((weightDomain.max - value) / (weightDomain.max - weightDomain.min)) * plotHeight;
-    const yRate = (value) => top
-      + ((rateDomain.max - value) / (rateDomain.max - rateDomain.min)) * plotHeight;
 
     weightDomain.ticks.forEach((value) => {
       const y = yWeight(value);
@@ -369,28 +403,32 @@
       }, axisNumber(value)));
     });
 
-    rateDomain.ticks.forEach((value) => {
-      const y = yRate(value);
-      svg.append(svgNode("line", {
-        class: "weight-tick", x1: width - right, y1: y.toFixed(1), x2: width - right + 4, y2: y.toFixed(1)
-      }));
-      svg.append(svgNode("text", {
-        class: "rate-axis-label", x: width - right + 7, y: (y + 3).toFixed(1), "text-anchor": "start"
-      }, axisNumber(value)));
-    });
-
     svg.append(svgNode("text", {
       class: "weight-axis-title", x: left - 5, y: 9, "text-anchor": "end"
     }, weightUnit));
-    svg.append(svgNode("text", {
-      class: "rate-axis-title", x: width - right + 7, y: 9, "text-anchor": "start"
-    }, "g/day"));
+
+    percentileSamples.forEach((series, index) => {
+      const path = svgNode("polyline", {
+        class: `percentile-curve percentile-${index}`,
+        points: series.samples.map((sample) =>
+          `${xForAge(sample.age).toFixed(1)},${yWeight(sample.value).toFixed(1)}`).join(" ")
+      });
+      path.append(svgNode("title", {}, `${series.label} percentile (WHO girls)`));
+      svg.append(path);
+
+      const last = series.samples[series.samples.length - 1];
+      svg.append(svgNode("text", {
+        class: `percentile-label percentile-${index}`,
+        x: width - right + 7,
+        y: Math.max(top + 7, Math.min(top + plotHeight, yWeight(last.value) + 3)).toFixed(1),
+        "text-anchor": "start"
+      }, series.label));
+    });
 
     const coords = points.map((item, i) => ({
       item,
-      x: points.length === 1
-        ? left + plotWidth / 2
-        : left + (i / (points.length - 1)) * plotWidth
+      age: ages[i],
+      x: xForAge(ages[i])
     }));
 
     const weightCoords = coords.map((point) => ({
@@ -409,26 +447,6 @@
       });
       circle.append(svgNode("title", {},
         `${shortDateLabel(new Date(point.item.when))}: ${weightText(point.item.kg)}`));
-      svg.append(circle);
-    });
-
-    const rateCoords = coords
-      .map((point, i) => (rates[i] === null || !Number.isFinite(rates[i])
-        ? null
-        : { ...point, rate: rates[i], y: yRate(rates[i]) }))
-      .filter(Boolean);
-    if (rateCoords.length > 1) {
-      svg.append(svgNode("polyline", {
-        class: "rate-line",
-        points: rateCoords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")
-      }));
-    }
-    rateCoords.forEach((point) => {
-      const circle = svgNode("circle", {
-        class: "rate-dot", cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 3.5
-      });
-      circle.append(svgNode("title", {},
-        `${shortDateLabel(new Date(point.item.when))}: ${formatRate(point.rate)}`));
       svg.append(circle);
     });
 
@@ -728,7 +746,7 @@
     }));
 
     weightGraphEl.replaceChildren(...(ascending.length
-      ? [buildWeightGraph(ascending, rates)]
+      ? [buildWeightGraph(ascending)]
       : []));
     weightGraphEmptyEl.hidden = ascending.length > 0;
 
@@ -884,64 +902,6 @@
     resetWeightForm();
   });
 
-  // ---------- Data tools ----------
-  $("export-btn").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify({ feeds, weights }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `sopheed-data-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    dataNote.textContent = `Exported ${feeds.length} feed${feeds.length === 1 ? "" : "s"} and ${weights.length} weight${weights.length === 1 ? "" : "s"}.`;
-  });
-
-  importInput.addEventListener("change", async () => {
-    const file = importInput.files && importInput.files[0];
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      const source = parsed && typeof parsed === "object" ? parsed : {};
-      const feedList = Array.isArray(parsed) ? parsed : (Array.isArray(source.feeds) ? source.feeds : []);
-      const weightList = Array.isArray(parsed) ? [] : (Array.isArray(source.weights) ? source.weights : []);
-      if (!Array.isArray(parsed) && !Array.isArray(source.feeds) && !Array.isArray(source.weights)) {
-        throw new Error("File must contain feeds or weights.");
-      }
-      if (!window.confirm(`Replace this device's ${feeds.length} feeds and ${weights.length} weights with ${feedList.length} feeds and ${weightList.length} weights from the file?`)) return;
-
-      AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
-      AppSync.list("weights").forEach((weight) => AppSync.remove("weights", weight.id));
-      feedList.filter((feed) => feed && feed.when).forEach((feed) => {
-        const { id, ...patch } = feed;
-        AppSync.upsert("feeds", id || newId(), { ...patch, type: "bottle", source: "Formula" });
-      });
-      weightList.filter((weight) => weight && weight.when).forEach((weight) => {
-        const { id, kg, amount, ...patch } = weight;
-        AppSync.upsert("weights", id || newId(), {
-          ...patch,
-          kg: Number(kg === undefined ? amount : kg) || 0,
-          updatedAt: weight.updatedAt || Date.now()
-        });
-      });
-      resetForm();
-      resetWeightForm();
-      dataNote.textContent = `Imported ${feedList.length} feed${feedList.length === 1 ? "" : "s"} and ${weightList.length} weight${weightList.length === 1 ? "" : "s"}.`;
-    } catch (err) {
-      dataNote.textContent = `Import failed: ${err.message}`;
-    } finally {
-      importInput.value = "";
-    }
-  });
-
-  $("clear-btn").addEventListener("click", () => {
-    if (!window.confirm("Delete all feeds and weights? This also removes them from Google Drive if connected.")) return;
-    AppSync.list("feeds").forEach((feed) => AppSync.remove("feeds", feed.id));
-    AppSync.list("weights").forEach((weight) => AppSync.remove("weights", weight.id));
-    resetForm();
-    resetWeightForm();
-    dataNote.textContent = "All feeds and weights were deleted.";
-  });
-
   // ---------- Drive sync UI ----------
   AppSync.onStatus((info) => {
     syncStateEl.textContent = info.message;
@@ -1007,7 +967,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { feeds: "Feeds", calendar: "Calendar", stats: "Stats", weight: "Weight", data: "Data" };
+    const titles = { feeds: "Feeds", calendar: "History", stats: "Stats", weight: "Weight", data: "Data" };
     document.title = `${titles[page]} · Sopheed`;
     if (location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
   }
@@ -1044,7 +1004,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=16", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=17", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
@@ -1067,7 +1027,6 @@
   // ---------- Start ----------
   const cacheVersion = window.APP_CACHE_VERSION || "?";
   versionBadge.textContent = `v${cacheVersion}`;
-  appVersion.textContent = `Version ${window.APP_VERSION || "unknown"} · cache v${cacheVersion}`;
 
   // Move feeds from the earlier local-only version into the sync document.
   try {

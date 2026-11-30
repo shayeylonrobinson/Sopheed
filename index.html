@@ -6,10 +6,10 @@
   <title>Sopheed · Baby Feeding & Weight Tracker</title>
   <meta name="description" content="A simple offline-first app to log your baby's formula bottle feeds and weight.">
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="manifest.webmanifest?v=16">
-  <link rel="icon" href="icons/icon.svg?v=16" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=16">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="manifest" href="manifest.webmanifest?v=17">
+  <link rel="icon" href="icons/icon.svg?v=17" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=17">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <div class="app">
@@ -78,6 +78,7 @@
       </section>
 
       <section id="page-calendar" class="page" hidden>
+        <h2>Feed history</h2>
         <div class="calendar-header">
           <button id="prev-week" class="icon-btn" type="button" aria-label="Previous week">‹</button>
           <h2 id="week-label"></h2>
@@ -135,15 +136,15 @@
 
         <article class="card weight-graph-card">
           <div class="weight-graph-head">
-            <h3>Weight &amp; daily change</h3>
+            <h3>Weight &amp; percentiles</h3>
             <div class="weight-legend" aria-hidden="true">
               <span><i class="legend-line weight-key"></i>Weight</span>
-              <span><i class="legend-line rate-key"></i>g/day</span>
+              <span><i class="legend-line percentile-key"></i>WHO girls</span>
             </div>
           </div>
           <div id="weight-graph" class="weight-graph"></div>
           <p id="weight-graph-empty" class="hint" hidden>Add at least one weight to see the graph.</p>
-          <p class="hint">Left axis is weight; right axis is change in grams per day. Percentiles use WHO girls weight-for-age (0–24 months), with the first entry treated as birth weight.</p>
+          <p class="hint">Dashed lines are the 3rd, 15th, 50th, 85th, and 97th WHO girl weight-for-age percentiles (0–24 months). The first entry is treated as birth weight.</p>
         </article>
 
         <h3 class="date-header">Weight history</h3>
@@ -177,16 +178,6 @@
           <p id="open-note" class="share-note" role="status"></p>
         </article>
 
-        <h2>Backup &amp; tools</h2>
-        <div class="data-actions">
-          <button id="export-btn" class="primary" type="button">Export JSON</button>
-          <label class="button-like">Import JSON
-            <input id="import-input" type="file" accept="application/json,.json" hidden>
-          </label>
-          <button id="clear-btn" class="danger" type="button">Clear all records</button>
-        </div>
-        <p id="data-note" class="data-note" role="status"></p>
-        <p id="app-version" class="app-version"></p>
       </section>
     </main>
 
@@ -197,7 +188,7 @@
       </button>
       <button type="button" data-page="calendar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v3H7V2zm8 0h2v3h-2V2zM3 6h18v16H3V6zm2 2v3h3V8H5zm5 0v3h3V8h-3zm5 0v3h3V8h-3zM5 13v3h3v-3H5zm5 0v3h3v-3h-3zm5 0v3h3v-3h-3z"/></svg>
-        <span>Calendar</span>
+        <span>History</span>
       </button>
       <button type="button" data-page="stats">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16v2H2V4h2v16zm4-6h3v6H8v-6zm5-7h3v13h-3V7zm5 4h3v9h-3v-9z"/></svg>
@@ -214,10 +205,10 @@
     </nav>
   </div>
 
-  <script src="config.js?v=16"></script>
-  <script src="version.js?v=16"></script>
-  <script src="auth.js?v=16"></script>
-  <script src="sync.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="config.js?v=17"></script>
+  <script src="version.js?v=17"></script>
+  <script src="auth.js?v=17"></script>
+  <script src="sync.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

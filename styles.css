@@ -396,7 +396,7 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .feed-actions button:hover { color: var(--primary); }
 .feed-actions button.danger-link:hover { color: var(--danger); }
 
-.empty, .hint, .data-note, .app-version {
+.empty, .hint {
   color: var(--muted);
   font-size: 0.9rem;
   text-align: center;
@@ -404,17 +404,6 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 
 .empty { padding: 30px 10px; }
 .hint { text-align: left; margin-top: 14px; }
-.data-note { margin-top: 12px; min-height: 1.3em; }
-.app-version { margin-top: 24px; font-size: 0.75rem; }
-
-.data-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.data-actions > * { flex: 1 1 140px; }
 
 .stats-list { display: grid; gap: 8px; }
 
@@ -717,7 +706,9 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .weight-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .legend-line { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
 .legend-line.weight-key { background: var(--primary); }
-.legend-line.rate-key { background: var(--accent); }
+.legend-line.percentile-key {
+  background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px);
+}
 
 .weight-graph svg {
   display: block;
@@ -726,11 +717,8 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .weight-grid { stroke: var(--border); stroke-width: 1; }
-.weight-tick { stroke: var(--border); stroke-width: 1; }
 .weight-axis-label { fill: var(--muted); font-size: 9px; }
-.rate-axis-label { fill: var(--accent); font-size: 9px; font-weight: 700; }
 .weight-axis-title { fill: var(--muted); font-size: 9px; font-weight: 700; }
-.rate-axis-title { fill: var(--accent); font-size: 9px; font-weight: 700; }
 .weight-line {
   fill: none;
   stroke: var(--primary);
@@ -740,16 +728,22 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 .weight-dot { fill: var(--card); stroke: var(--primary); stroke-width: 2.5; }
 .weight-dot:hover { fill: var(--primary); }
-.rate-line {
+.percentile-curve {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-dasharray: 5 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+  opacity: 0.65;
 }
-.rate-dot { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
-.rate-dot:hover { fill: var(--accent); }
+.percentile-curve.percentile-0,
+.percentile-curve.percentile-4 { stroke: var(--accent); }
+.percentile-curve.percentile-2 {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+.percentile-label { fill: var(--muted); font-size: 8px; font-weight: 700; }
+.percentile-label.percentile-2 { fill: var(--primary); }
 
 .weight-entry .birth-badge { background: var(--accent); }
 .weight-meta { margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
