@@ -32,7 +32,6 @@
   const appVersion = $("app-version");
   const openDriveLink = $("open-in-drive");
   const connectBtn = $("connect-drive");
-  const syncNowBtn = $("sync-now");
   const shareForm = $("share-form");
   const shareEmail = $("share-email");
   const inviteNote = $("invite-note");
@@ -784,7 +783,7 @@
 
     const cards = [
       { value: latest ? weightText(latest.kg) : "—", label: "latest weight" },
-      { value: ascending.length > 1 ? formatRate(latestRate) : "—", label: "rate of change" },
+      { value: ascending.length > 1 ? formatRate(latestRate) : "—", label: "latest weight of change" },
       {
         value: latest
           ? percentileLabel(latestPercentile).replace(" percentile", " %ile")
@@ -996,7 +995,6 @@
     openDriveLink.hidden = !info.fileId;
     if (info.fileId) openDriveLink.href = `https://drive.google.com/file/d/${encodeURIComponent(info.fileId)}/view`;
     connectBtn.hidden = !info.needsConnect;
-    syncNowBtn.hidden = !info.connected;
     shareForm.hidden = !info.connected;
     openSharedBtn.hidden = !info.connected;
   });
@@ -1004,7 +1002,6 @@
   AppAuth.onAuthChange((info) => {
     if (info.signedIn) return;
     connectBtn.hidden = true;
-    syncNowBtn.hidden = true;
     shareForm.hidden = true;
     openSharedBtn.hidden = true;
     driveSourceEl.hidden = true;
@@ -1015,10 +1012,6 @@
     inviteNote.textContent = "";
     openNote.textContent = "";
     AppSync.connect();
-  });
-
-  syncNowBtn.addEventListener("click", () => {
-    AppSync.syncNow();
   });
 
   openSharedBtn.addEventListener("click", async () => {
@@ -1092,7 +1085,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=20", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=21", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
