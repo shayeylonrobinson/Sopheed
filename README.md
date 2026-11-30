@@ -10,7 +10,7 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 - Quick amount (70/100/120) and time (Now/15m/30m/1h/2h) shortcuts
 - Edit or delete any feed from the list or weekly history
 - Today summary, weekly feed history with an hourly timetable and tappable feed markers, and a 7-day ml bar graph
-- Weight tracking with kg/lb entry, grams-per-day rate of change, a graph overlaid with WHO girl weight-for-age percentile curves, and editable history (first entry tagged as birth weight)
+- Weight tracking with kg/lb entry, grams-per-day rate of change, a graph with WHO girl 10th/50th/90th curves plus the baby's closest percentile track, 10th/50th/90th weights in each history row, and editable history (first entry tagged as birth weight)
 - Optional Google Drive sync: automatic backup, polling for caregiver changes, and sharing via Drive permissions
 - Works offline; changes queue locally and sync when back online
 

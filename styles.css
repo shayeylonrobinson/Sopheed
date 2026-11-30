@@ -709,6 +709,7 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 .legend-line.percentile-key {
   background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px);
 }
+.legend-line.baby-key { background: var(--accent); }
 
 .weight-graph svg {
   display: block;
@@ -736,17 +737,30 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   opacity: 0.65;
 }
 .percentile-curve.percentile-0,
-.percentile-curve.percentile-4 { stroke: var(--accent); }
-.percentile-curve.percentile-2 {
+.percentile-curve.percentile-2 { stroke: var(--accent); opacity: 0.55; }
+.percentile-curve.percentile-1 {
   stroke: var(--primary);
   stroke-width: 1.5;
   opacity: 0.6;
 }
+.percentile-curve.percentile-baby {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+  opacity: 1;
+}
 .percentile-label { fill: var(--muted); font-size: 8px; font-weight: 700; }
-.percentile-label.percentile-2 { fill: var(--primary); }
+.percentile-label.percentile-1 { fill: var(--primary); }
+.percentile-label.percentile-baby { fill: var(--accent); }
 
 .weight-entry .birth-badge { background: var(--accent); }
 .weight-meta { margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
+.weight-percentile-values {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
 
 .today-week { display: block; margin: 0 auto 10px; }
 

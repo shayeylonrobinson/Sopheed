@@ -179,6 +179,10 @@
     return `${weightNumber(kg)} ${weightUnit}`;
   }
 
+  function compactWeightText(kg) {
+    return `${Number(valueFromKg(kg, weightUnit).toFixed(2))} ${weightUnit}`;
+  }
+
   function sortedWeights(list, ascending = false) {
     return list.slice().sort((a, b) => {
       const diff = new Date(a.when) - new Date(b.when);
@@ -250,12 +254,13 @@
     return z >= 0 ? 1 - p : p;
   }
 
+  const WHO_GIRL_Z_P10 = -1.281552;
+  const WHO_GIRL_Z_P50 = 0;
+  const WHO_GIRL_Z_P90 = 1.281552;
   const WHO_GIRL_PERCENTILES = [
-    { z: -1.880794, label: "3rd" },
-    { z: -1.036433, label: "15th" },
-    { z: 0, label: "50th" },
-    { z: 1.036433, label: "85th" },
-    { z: 1.880794, label: "97th" }
+    { z: WHO_GIRL_Z_P10, label: "10th" },
+    { z: WHO_GIRL_Z_P50, label: "50th" },
+    { z: WHO_GIRL_Z_P90, label: "90th" }
   ];
 
   function whoGirlLms(ageDays) {
@@ -272,14 +277,23 @@
     };
   }
 
-  function girlWeightPercentile(kg, ageDays) {
+  function girlWeightZ(kg, ageDays) {
     const weight = Number(kg);
     if (!(weight > 0)) return null;
     const { l, m, s } = whoGirlLms(ageDays);
     const z = Math.abs(l) < 1e-6
       ? Math.log(weight / m) / s
       : (Math.pow(weight / m, l) - 1) / (l * s);
+    return Number.isFinite(z) ? z : null;
+  }
+
+  function percentileFromZ(z) {
+    if (z === null || !Number.isFinite(z)) return null;
     return Math.max(0.135, Math.min(99.865, normalCdf(z) * 100));
+  }
+
+  function girlWeightPercentile(kg, ageDays) {
+    return percentileFromZ(girlWeightZ(kg, ageDays));
   }
 
   function whoGirlWeightAtZ(ageDays, z) {
@@ -347,7 +361,7 @@
     return node;
   }
 
-  function buildWeightGraph(points) {
+  function buildWeightGraph(points, babyZ = null) {
     const width = 360;
     const height = 220;
     const left = 42;
@@ -359,7 +373,7 @@
     const svg = svgNode("svg", {
       viewBox: `0 0 ${width} ${height}`,
       role: "img",
-      "aria-label": `Weight graph with WHO girl percentile curves and ${points.length} entries`
+      "aria-label": `Weight graph with WHO 10th, 50th, and 90th percentiles plus your baby's closest track`
     });
 
     const birth = points[0];
@@ -372,16 +386,30 @@
       : left + plotWidth / 2);
 
     const shownValues = points.map((item) => valueFromKg(Number(item.kg) || 0, weightUnit));
-    const percentileSamples = WHO_GIRL_PERCENTILES.map((percentile) => {
-      const steps = Math.max(24, Math.min(120, ageRange));
+    const steps = Math.max(24, Math.min(120, ageRange));
+    const samplesForZ = (z) => {
       const samples = [];
       for (let i = 0; i <= steps; i += 1) {
         const age = minAge + (ageRange * i) / steps;
-        const kg = whoGirlWeightAtZ(age, percentile.z);
+        const kg = whoGirlWeightAtZ(age, z);
         samples.push({ age, value: valueFromKg(kg, weightUnit) });
       }
-      return { ...percentile, samples };
-    });
+      return samples;
+    };
+    const percentileSamples = WHO_GIRL_PERCENTILES.map((percentile, index) => ({
+      ...percentile,
+      key: `percentile-${index}`,
+      samples: samplesForZ(percentile.z)
+    }));
+    if (babyZ !== null && Number.isFinite(babyZ)) {
+      percentileSamples.push({
+        z: babyZ,
+        key: "percentile-baby",
+        label: `Baby ~${percentileLabel(percentileFromZ(babyZ)).replace(" percentile", "")}`,
+        baby: true,
+        samples: samplesForZ(babyZ)
+      });
+    }
     const referenceValues = percentileSamples.flatMap((series) =>
       series.samples.map((sample) => sample.value));
     const weightDomain = niceDomain(
@@ -407,20 +435,41 @@
       class: "weight-axis-title", x: left - 5, y: 9, "text-anchor": "end"
     }, weightUnit));
 
-    percentileSamples.forEach((series, index) => {
+    percentileSamples.forEach((series) => {
       const path = svgNode("polyline", {
-        class: `percentile-curve percentile-${index}`,
+        class: `percentile-curve ${series.key}`,
         points: series.samples.map((sample) =>
           `${xForAge(sample.age).toFixed(1)},${yWeight(sample.value).toFixed(1)}`).join(" ")
       });
-      path.append(svgNode("title", {}, `${series.label} percentile (WHO girls)`));
+      path.append(svgNode("title", {}, series.baby
+        ? `Your baby's closest percentile track (${series.label})`
+        : `${series.label} percentile (WHO girls)`));
       svg.append(path);
+    });
 
+    const labelItems = percentileSamples.map((series) => {
       const last = series.samples[series.samples.length - 1];
+      return {
+        series,
+        y: Math.max(top + 7, Math.min(top + plotHeight, yWeight(last.value) + 3))
+      };
+    }).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labelItems.length; i += 1) {
+      if (labelItems[i].y - labelItems[i - 1].y < 10) {
+        labelItems[i].y = labelItems[i - 1].y + 10;
+      }
+    }
+    const overflow = labelItems.length
+      ? labelItems[labelItems.length - 1].y - (top + plotHeight)
+      : 0;
+    if (overflow > 0) {
+      labelItems.forEach((item) => { item.y = Math.max(top + 7, item.y - overflow); });
+    }
+    labelItems.forEach(({ series, y }) => {
       svg.append(svgNode("text", {
-        class: `percentile-label percentile-${index}`,
+        class: `percentile-label ${series.key}`,
         x: width - right + 7,
-        y: Math.max(top + 7, Math.min(top + plotHeight, yWeight(last.value) + 3)).toFixed(1),
+        y: y.toFixed(1),
         "text-anchor": "start"
       }, series.label));
     });
@@ -693,7 +742,14 @@
     const meta = document.createElement("div");
     meta.className = "weight-meta";
     meta.textContent = `${ageLabel(ageDays)} · ${percentileLabel(percentile)} (WHO girls)`;
-    main.append(badge, detail, meta);
+    const refs = document.createElement("div");
+    refs.className = "weight-percentile-values";
+    refs.textContent = [
+      `10th ${compactWeightText(whoGirlWeightAtZ(ageDays, WHO_GIRL_Z_P10))}`,
+      `50th ${compactWeightText(whoGirlWeightAtZ(ageDays, WHO_GIRL_Z_P50))}`,
+      `90th ${compactWeightText(whoGirlWeightAtZ(ageDays, WHO_GIRL_Z_P90))}`
+    ].join(" · ");
+    main.append(badge, detail, meta, refs);
 
     const actions = document.createElement("div");
     actions.className = "feed-actions";
@@ -719,7 +775,8 @@
     const rates = ascending.map((_, i) => rateFor(ascending, i));
     const latestRate = rates.length ? rates[rates.length - 1] : null;
     const latestAgeDays = birth && latest ? daysBetween(birth.when, latest.when) : 0;
-    const latestPercentile = latest ? girlWeightPercentile(latest.kg, latestAgeDays) : null;
+    const babyZ = latest ? girlWeightZ(latest.kg, latestAgeDays) : null;
+    const latestPercentile = percentileFromZ(babyZ);
 
     const cards = [
       { value: latest ? weightText(latest.kg) : "—", label: "latest weight" },
@@ -746,7 +803,7 @@
     }));
 
     weightGraphEl.replaceChildren(...(ascending.length
-      ? [buildWeightGraph(ascending)]
+      ? [buildWeightGraph(ascending, babyZ)]
       : []));
     weightGraphEmptyEl.hidden = ascending.length > 0;
 
@@ -1004,7 +1061,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=17", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=18", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;

@@ -6,10 +6,10 @@
   <title>Sopheed · Baby Feeding & Weight Tracker</title>
   <meta name="description" content="A simple offline-first app to log your baby's formula bottle feeds and weight.">
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="manifest.webmanifest?v=17">
-  <link rel="icon" href="icons/icon.svg?v=17" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=17">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="manifest" href="manifest.webmanifest?v=18">
+  <link rel="icon" href="icons/icon.svg?v=18" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=18">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <div class="app">
@@ -139,12 +139,13 @@
             <h3>Weight &amp; percentiles</h3>
             <div class="weight-legend" aria-hidden="true">
               <span><i class="legend-line weight-key"></i>Weight</span>
-              <span><i class="legend-line percentile-key"></i>WHO girls</span>
+              <span><i class="legend-line percentile-key"></i>10 / 50 / 90</span>
+              <span><i class="legend-line baby-key"></i>Baby track</span>
             </div>
           </div>
           <div id="weight-graph" class="weight-graph"></div>
           <p id="weight-graph-empty" class="hint" hidden>Add at least one weight to see the graph.</p>
-          <p class="hint">Dashed lines are the 3rd, 15th, 50th, 85th, and 97th WHO girl weight-for-age percentiles (0–24 months). The first entry is treated as birth weight.</p>
+          <p class="hint">Dashed curves are WHO girl 10th, 50th, and 90th percentiles; the solid amber curve is the percentile closest to your baby's latest weight. History rows show those three WHO weights at each age. The first entry is treated as birth weight.</p>
         </article>
 
         <h3 class="date-header">Weight history</h3>
@@ -205,10 +206,10 @@
     </nav>
   </div>
 
-  <script src="config.js?v=17"></script>
-  <script src="version.js?v=17"></script>
-  <script src="auth.js?v=17"></script>
-  <script src="sync.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="config.js?v=18"></script>
+  <script src="version.js?v=18"></script>
+  <script src="auth.js?v=18"></script>
+  <script src="sync.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
