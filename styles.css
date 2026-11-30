@@ -435,6 +435,18 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 
 .stat-row .day { font-size: 0.85rem; font-weight: 600; }
 
+.stat-bars {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stat-values {
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+}
+
 .bar-track {
   height: 8px;
   background: var(--bg);
@@ -442,13 +454,18 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   overflow: hidden;
 }
 
+.bottle-track { height: 6px; }
+
 .bar-fill {
   height: 100%;
   background: var(--primary);
   border-radius: 999px;
 }
 
+.bottle-fill { background: var(--accent); }
+
 .stat-row .count { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.stat-row .bottle-count { font-size: 0.74rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
 
 .bottom-nav {
   position: fixed;

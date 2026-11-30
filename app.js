@@ -850,25 +850,46 @@
     }
     const totals = days.map((day) => totalMl(feedsOnDate(day)));
     const counts = days.map((day) => feedsOnDate(day).length);
-    const max = Math.max(1, ...totals);
+    const maxMl = Math.max(1, ...totals);
+    const maxCount = Math.max(1, ...counts);
 
     statsList.replaceChildren(...days.map((day, i) => {
       const row = document.createElement("div");
       row.className = "stat-row";
+      const dayLabel = i === 6 ? "Today" : day.toLocaleDateString(undefined, { weekday: "short" });
+      row.setAttribute("aria-label", `${dayLabel}: ${totals[i]} ml, ${counts[i]} bottle${counts[i] === 1 ? "" : "s"}`);
+
       const label = document.createElement("span");
       label.className = "day";
-      label.textContent = i === 6 ? "Today" : day.toLocaleDateString(undefined, { weekday: "short" });
-      const track = document.createElement("div");
-      track.className = "bar-track";
-      const fill = document.createElement("div");
-      fill.className = "bar-fill";
-      fill.style.width = `${Math.round((totals[i] / max) * 100)}%`;
-      track.append(fill);
+      label.textContent = dayLabel;
+
+      const bars = document.createElement("div");
+      bars.className = "stat-bars";
+      const mlTrack = document.createElement("div");
+      mlTrack.className = "bar-track";
+      const mlFill = document.createElement("div");
+      mlFill.className = "bar-fill";
+      mlFill.style.width = `${Math.round((totals[i] / maxMl) * 100)}%`;
+      mlTrack.append(mlFill);
+      const bottleTrack = document.createElement("div");
+      bottleTrack.className = "bar-track bottle-track";
+      const bottleFill = document.createElement("div");
+      bottleFill.className = "bar-fill bottle-fill";
+      bottleFill.style.width = `${Math.round((counts[i] / maxCount) * 100)}%`;
+      bottleTrack.append(bottleFill);
+      bars.append(mlTrack, bottleTrack);
+
+      const values = document.createElement("div");
+      values.className = "stat-values";
       const total = document.createElement("span");
       total.className = "count";
       total.textContent = `${totals[i]} ml`;
-      total.title = `${counts[i]} feed${counts[i] === 1 ? "" : "s"}`;
-      row.append(label, track, total);
+      const bottles = document.createElement("span");
+      bottles.className = "bottle-count";
+      bottles.textContent = `🍼 ${counts[i]}`;
+      values.append(total, bottles);
+
+      row.append(label, bars, values);
       return row;
     }));
   }
@@ -1260,7 +1281,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=34", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=35", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
