@@ -1,33 +1,32 @@
-importScripts("./version.js?v=23");
+importScripts("./version.js?v=24");
 const CACHE_NAME = `sopheed-v${self.APP_CACHE_VERSION}`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=23",
+  "./styles.css?v=24",
   "./app.js",
-  "./app.js?v=23",
+  "./app.js?v=24",
   "./config.js",
-  "./config.js?v=23",
+  "./config.js?v=24",
   "./auth.js",
-  "./auth.js?v=23",
+  "./auth.js?v=24",
   "./sync.js",
-  "./sync.js?v=23",
+  "./sync.js?v=24",
   "./version.js",
-  "./version.js?v=23",
+  "./version.js?v=24",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=23",
+  "./manifest.webmanifest?v=24",
   "./icons/icon.svg",
-  "./icons/icon.svg?v=23",
+  "./icons/icon.svg?v=24",
   "./icons/icon-192.png",
-  "./icons/icon-192.png?v=23",
+  "./icons/icon-192.png?v=24",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
 });
 
 self.addEventListener("message", (event) => {
@@ -63,7 +62,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets also go to the network first. Cache-busted URLs (?v=23)
+  // Static assets also go to the network first. Cache-busted URLs (?v=24)
   // guarantee a fresh file after a deployment; the cache is the offline fallback.
   event.respondWith(
     fetch(request, { cache: "reload" })
