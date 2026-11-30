@@ -901,7 +901,11 @@
     const change = document.createElement("div");
     change.className = "weight-change";
     if (deltaInfo) {
-      change.textContent = `${formatWeightDelta(deltaInfo.kg)} · ${formatRate(deltaInfo.rate)}`;
+      const parts = [formatWeightDelta(deltaInfo.kg), formatRate(deltaInfo.rate)];
+      if (deltaInfo.fromBirth !== null && Number.isFinite(deltaInfo.fromBirth)) {
+        parts.push(`${formatRate(deltaInfo.fromBirth)} from birth`);
+      }
+      change.textContent = parts.join(" · ");
     } else {
       change.classList.add("no-previous");
       change.textContent = "First entry";
@@ -969,9 +973,12 @@
     ascending.forEach((weight, i) => {
       if (i === 0) return;
       const previous = ascending[i - 1];
+      const birthDays = elapsedDays(birth.when, weight.when);
+      const kgFromBirth = (Number(weight.kg) || 0) - (Number(birth.kg) || 0);
       deltas.set(weight.id, {
         kg: (Number(weight.kg) || 0) - (Number(previous.kg) || 0),
-        rate: rateFor(ascending, i)
+        rate: rateFor(ascending, i),
+        fromBirth: birthDays > 0 ? kgFromBirth * 1000 / birthDays : null
       });
     });
     weightEmptyEl.hidden = recent.length > 0;
@@ -1246,7 +1253,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=30", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=31", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;

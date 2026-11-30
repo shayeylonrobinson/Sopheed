@@ -864,6 +864,7 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   color: var(--primary);
   font-size: 0.74rem;
   font-weight: 700;
+  line-height: 1.35;
 }
 .weight-change.no-previous { color: var(--muted); font-weight: 500; }
 
