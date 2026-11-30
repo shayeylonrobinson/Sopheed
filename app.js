@@ -370,9 +370,14 @@
     return Math.round(utcDay(to) - utcDay(from));
   }
 
+  function elapsedDays(from, to) {
+    const diff = new Date(to) - new Date(from);
+    return diff > 0 ? diff / 86_400_000 : 0;
+  }
+
   function rateFor(list, index) {
     if (index <= 0) return null;
-    const days = daysBetween(list[index - 1].when, list[index].when);
+    const days = elapsedDays(list[index - 1].when, list[index].when);
     if (!(days > 0)) return null;
     return ((Number(list[index].kg) || 0) - (Number(list[index - 1].kg) || 0)) * 1000 / days;
   }
@@ -381,6 +386,12 @@
     if (rate === null || !Number.isFinite(rate)) return "—";
     const amount = Math.abs(rate) >= 100 ? Math.round(Math.abs(rate)) : Number(Math.abs(rate).toFixed(1));
     return `${rate > 0 ? "+" : rate < 0 ? "−" : ""}${amount} g/day`;
+  }
+
+  function formatWeightDelta(kg) {
+    const rounded = Number(valueFromKg(kg, weightUnit).toFixed(3));
+    const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
+    return `${sign}${Math.abs(rounded)} ${weightUnit}`;
   }
 
   function normalCdf(z) {
@@ -855,7 +866,7 @@
     }));
   }
 
-  function weightItemElement(weight, birth, isBirth) {
+  function weightItemElement(weight, birth, isBirth, deltaInfo) {
     const date = new Date(weight.when);
     const item = document.createElement("div");
     item.className = "feed-item weight-entry";
@@ -886,7 +897,16 @@
       `50th ${compactWeightText(whoGirlWeightAtZ(ageDays, WHO_GIRL_Z_P50))}`,
       `90th ${compactWeightText(whoGirlWeightAtZ(ageDays, WHO_GIRL_Z_P90))}`
     ].join(" · ");
-    main.append(badge, detail, meta, refs);
+
+    const change = document.createElement("div");
+    change.className = "weight-change";
+    if (deltaInfo) {
+      change.textContent = `${formatWeightDelta(deltaInfo.kg)} · ${formatRate(deltaInfo.rate)}`;
+    } else {
+      change.classList.add("no-previous");
+      change.textContent = "First entry";
+    }
+    main.append(badge, detail, meta, refs, change);
 
     const actions = document.createElement("div");
     actions.className = "feed-actions";
@@ -945,9 +965,18 @@
     weightGraphEmptyEl.hidden = ascending.length > 0;
 
     const recent = sortedWeights(weights);
+    const deltas = new Map();
+    ascending.forEach((weight, i) => {
+      if (i === 0) return;
+      const previous = ascending[i - 1];
+      deltas.set(weight.id, {
+        kg: (Number(weight.kg) || 0) - (Number(previous.kg) || 0),
+        rate: rateFor(ascending, i)
+      });
+    });
     weightEmptyEl.hidden = recent.length > 0;
     weightListEl.replaceChildren(...recent.map((weight) =>
-      weightItemElement(weight, birth, !!birth && weight.id === birth.id)));
+      weightItemElement(weight, birth, !!birth && weight.id === birth.id, deltas.get(weight.id))));
   }
 
   function renderAll() {
@@ -1217,7 +1246,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=29", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=30", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;

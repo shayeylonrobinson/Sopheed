@@ -9,7 +9,7 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 - Formula-only bottle logging: amount in ml (defaults to 100 ml, with ±5 ml buttons) and a single-value vertical year/month/date/hour/minute picker with −/+ steppers on every column (minutes in 15-minute steps)
 - Edit or delete any feed from the list or weekly history, with amounts colour-coded green (120 ml+), amber (80–119 ml), and red (under 80 ml)
 - Today summary, History page with an hourly timetable and tappable feed markers, and a 7-day ml bar graph
-- Weight tracking with kg/lb entry, grams-per-day "latest weight of change", a graph with WHO girl 10th/50th/90th curves plus the baby's closest percentile track, 10th/50th/90th weights in each history row, and editable history (first entry tagged as birth weight)
+- Weight tracking with kg/lb entry, per-entry change from the previous weight plus grams/day over the elapsed time, a "latest weight of change" summary, a graph with WHO girl 10th/50th/90th curves plus the baby's closest percentile track, 10th/50th/90th weights in each history row, and editable history (first entry tagged as birth weight)
 - Optional Google Drive sync: automatic backup, polling for caregiver changes, and sharing via Drive permissions
 - Works offline; changes queue locally and sync when back online
 
