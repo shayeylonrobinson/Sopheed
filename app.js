@@ -11,6 +11,18 @@
   const amountMinusBtn = $("amount-minus");
   const amountPlusBtn = $("amount-plus");
   const whenInput = $("when");
+  const timePickerEl = $("time-picker");
+  const wheels = {
+    year: timePickerEl.querySelector('[data-part="year"]'),
+    month: timePickerEl.querySelector('[data-part="month"]'),
+    day: timePickerEl.querySelector('[data-part="day"]'),
+    hour: timePickerEl.querySelector('[data-part="hour"]'),
+    minute: timePickerEl.querySelector('[data-part="minute"]')
+  };
+  const WHEEL_ITEM_HEIGHT = 44;
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MINUTE_OPTIONS = [0, 15, 30, 45];
+  let pickerDate = new Date();
   const notesInput = $("notes");
   const summaryEl = $("summary");
   const feedList = $("feed-list");
@@ -108,6 +120,111 @@
     const date = new Date(year, month - 1, day, hour, minute);
     return Number.isNaN(date.getTime()) ? new Date() : date;
   }
+
+  function snapMinute(minute) {
+    const snapped = Math.round(Number(minute) / 15) * 15;
+    return Math.min(45, Math.max(0, snapped));
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
+  function yearOptions() {
+    const year = new Date().getFullYear();
+    const options = [];
+    for (let y = year - 10; y <= year + 1; y += 1) options.push(y);
+    return options;
+  }
+
+  function markWheelSelected(wheel, index) {
+    [...wheel.children].forEach((item, i) => {
+      const selected = i === index;
+      item.classList.toggle("selected", selected);
+      item.setAttribute("aria-selected", selected ? "true" : "false");
+    });
+  }
+
+  function renderWheel(part, values, selectedValue, format) {
+    const wheel = wheels[part];
+    const index = Math.max(0, values.indexOf(selectedValue));
+    wheel.replaceChildren(...values.map((value) => {
+      const item = document.createElement("div");
+      item.className = "wheel-item";
+      item.dataset.value = String(value);
+      item.setAttribute("role", "option");
+      item.textContent = format(value);
+      return item;
+    }));
+    wheel.dataset.selected = String(index);
+    wheel.scrollTop = index * WHEEL_ITEM_HEIGHT;
+    markWheelSelected(wheel, index);
+  }
+
+  function commitPickerDate() {
+    whenInput.value = toLocalInput(pickerDate);
+  }
+
+  function setPickerDate(date) {
+    const source = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+    pickerDate = new Date(
+      source.getFullYear(), source.getMonth(), source.getDate(),
+      source.getHours(), snapMinute(source.getMinutes()), 0, 0
+    );
+    renderWheel("year", yearOptions(), pickerDate.getFullYear(), (value) => String(value));
+    renderWheel("month", MONTH_NAMES.map((_, i) => i), pickerDate.getMonth(), (value) => MONTH_NAMES[value]);
+    renderWheel(
+      "day",
+      Array.from({ length: daysInMonth(pickerDate.getFullYear(), pickerDate.getMonth()) }, (_, i) => i + 1),
+      pickerDate.getDate(),
+      (value) => pad(value)
+    );
+    renderWheel("hour", Array.from({ length: 24 }, (_, i) => i), pickerDate.getHours(), (value) => pad(value));
+    renderWheel("minute", MINUTE_OPTIONS, pickerDate.getMinutes(), (value) => pad(value));
+    commitPickerDate();
+  }
+
+  Object.entries(wheels).forEach(([part, wheel]) => {
+    wheel.addEventListener("scroll", () => {
+      const index = Math.max(0, Math.min(
+        wheel.children.length - 1,
+        Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT)
+      ));
+      if (wheel.dataset.selected === String(index)) return;
+      const item = wheel.children[index];
+      if (!item) return;
+      markWheelSelected(wheel, index);
+      wheel.dataset.selected = String(index);
+      const value = Number(item.dataset.value);
+
+      if (part === "year" || part === "month") {
+        const year = part === "year" ? value : pickerDate.getFullYear();
+        const month = part === "month" ? value : pickerDate.getMonth();
+        const day = Math.min(pickerDate.getDate(), daysInMonth(year, month));
+        pickerDate = new Date(year, month, day, pickerDate.getHours(), pickerDate.getMinutes());
+        renderWheel(
+          "day",
+          Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1),
+          day,
+          (v) => pad(v)
+        );
+      } else if (part === "day") {
+        pickerDate.setDate(value);
+      } else if (part === "hour") {
+        pickerDate.setHours(value);
+      } else if (part === "minute") {
+        pickerDate.setMinutes(value);
+      }
+      commitPickerDate();
+    });
+
+    wheel.addEventListener("click", (event) => {
+      const item = event.target.closest(".wheel-item");
+      if (!item) return;
+      const index = [...wheel.children].indexOf(item);
+      wheel.scrollTo({ top: index * WHEEL_ITEM_HEIGHT, behavior: "smooth" });
+    });
+  });
 
   function sameDay(a, b) {
     return a.getFullYear() === b.getFullYear()
@@ -845,7 +962,7 @@
     saveBtn.textContent = "Save feeding";
     editBanner.hidden = true;
     cancelEditBtn.hidden = true;
-    whenInput.value = toLocalInput(new Date());
+    setPickerDate(new Date());
     amountInput.value = "100";
   }
 
@@ -854,7 +971,7 @@
     if (!feed) return;
     editingId = id;
     amountInput.value = feed.amount || "";
-    whenInput.value = toLocalInput(new Date(feed.when));
+    setPickerDate(new Date(feed.when));
     notesInput.value = feed.notes || "";
     formTitle.textContent = "Edit bottle feed";
     saveBtn.textContent = "Save changes";
@@ -881,7 +998,7 @@
   document.querySelectorAll("[data-minutes]").forEach((button) => {
     button.addEventListener("click", () => {
       const minutes = Number(button.dataset.minutes);
-      whenInput.value = toLocalInput(new Date(Date.now() + minutes * 60_000));
+      setPickerDate(new Date(Date.now() + minutes * 60_000));
     });
   });
 
@@ -1106,7 +1223,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=25", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=26", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
@@ -1155,7 +1272,7 @@
     renderAll();
   });
 
-  whenInput.value = toLocalInput(new Date());
+  setPickerDate(new Date());
   amountInput.value = "100";
   weightUnitSelect.value = weightUnit;
   weightDateInput.value = toDateInput(new Date());

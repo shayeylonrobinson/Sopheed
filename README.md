@@ -6,7 +6,7 @@ Live app: https://shayeylonrobinson.github.io/Sopheed/
 
 ## Features
 
-- Formula-only bottle logging: amount in ml (defaults to 100 ml, with ±5 ml buttons and quick chips), time, and optional notes
+- Formula-only bottle logging: amount in ml (defaults to 100 ml, with ±5 ml buttons and quick chips), a vertical year/month/date/hour/minute wheel picker (minutes in 15-minute steps), and optional notes
 - Quick amount (70/100/120) and time (Now/15m/30m/1h/2h) shortcuts
 - Edit or delete any feed from the list or weekly history, with amounts colour-coded green (120 ml+), amber (80–119 ml), and red (under 80 ml)
 - Today summary, History page with an hourly timetable and tappable feed markers, and a 7-day ml bar graph

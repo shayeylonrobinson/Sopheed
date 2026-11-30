@@ -670,6 +670,67 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   box-shadow: none;
 }
 
+.time-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.wheel-wrap { min-width: 0; text-align: center; }
+
+.wheel-caption {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wheel {
+  height: 132px;
+  padding: 44px 0;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 44px,
+      rgba(15, 118, 110, 0.07) 44px 88px,
+      transparent 88px
+    ),
+    var(--bg);
+}
+
+.wheel::-webkit-scrollbar { display: none; }
+
+.wheel-item {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+}
+
+.wheel-item.selected {
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .when-input {
   width: 100%;
   padding: 4px 2px;
