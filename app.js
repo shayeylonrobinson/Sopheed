@@ -8,6 +8,8 @@
   const saveBtn = $("save-btn");
   const cancelEditBtn = $("cancel-edit");
   const amountInput = $("amount");
+  const amountMinusBtn = $("amount-minus");
+  const amountPlusBtn = $("amount-plus");
   const whenInput = $("when");
   const notesInput = $("notes");
   const summaryEl = $("summary");
@@ -144,6 +146,13 @@
 
   function totalMl(list) {
     return list.reduce((sum, feed) => sum + (Number(feed.amount) || 0), 0);
+  }
+
+  function feedAmountClass(amount) {
+    const ml = Number(amount) || 0;
+    if (ml >= 120) return "amount-high";
+    if (ml >= 80) return "amount-mid";
+    return "amount-low";
   }
 
   function sortedFeeds(list) {
@@ -550,7 +559,7 @@
   function feedItemElement(feed) {
     const date = new Date(feed.when);
     const item = document.createElement("div");
-    item.className = "feed-item";
+    item.className = `feed-item ${feedAmountClass(feed.amount)}`;
 
     const time = document.createElement("div");
     time.className = "feed-time";
@@ -670,7 +679,7 @@
         const minutes = when.getHours() * 60 + when.getMinutes();
         const marker = document.createElement("button");
         marker.type = "button";
-        marker.className = "feed-marker";
+        marker.className = `feed-marker ${feedAmountClass(feed.amount)}`;
         marker.style.top = `${Math.min(Math.round((minutes / 60) * HOUR_HEIGHT), 24 * HOUR_HEIGHT - 24)}px`;
         marker.textContent = `${timeLabel(when)} · ${Number(feed.amount) || 0} ml`;
         marker.title = `${timeLabel(when)} — ${Number(feed.amount) || 0} ml (tap to edit)`;
@@ -833,8 +842,7 @@
     editBanner.hidden = true;
     cancelEditBtn.hidden = true;
     whenInput.value = toLocalInput(new Date());
-    const last = sortedFeeds(feeds)[0];
-    amountInput.value = last ? String(Number(last.amount) || 70) : "70";
+    amountInput.value = "100";
   }
 
   function startEdit(id) {
@@ -853,6 +861,15 @@
   }
 
   cancelEditBtn.addEventListener("click", resetForm);
+
+  function stepAmount(delta) {
+    const current = Number(amountInput.value);
+    const base = Number.isFinite(current) ? current : 100;
+    amountInput.value = String(Math.max(0, Math.round((base + delta) * 100) / 100));
+  }
+
+  amountMinusBtn.addEventListener("click", () => stepAmount(-5));
+  amountPlusBtn.addEventListener("click", () => stepAmount(5));
 
   document.querySelectorAll("[data-amount]").forEach((button) => {
     button.addEventListener("click", () => { amountInput.value = button.dataset.amount; });
@@ -1085,7 +1102,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=21", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=22", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
@@ -1135,7 +1152,7 @@
   });
 
   whenInput.value = toLocalInput(new Date());
-  amountInput.value = "70";
+  amountInput.value = "100";
   weightUnitSelect.value = weightUnit;
   weightDateInput.value = toDateInput(new Date());
   const startingWeight = sortedWeights(weights)[0];

@@ -8,6 +8,10 @@
   --primary-dark: #115e59;
   --accent: #f59e0b;
   --danger: #dc2626;
+  --amount-high: #15803d;
+  --amount-mid: #b45309;
+  --amount-low: #dc2626;
+  --amount-on-color: #ffffff;
   --shadow: 0 6px 22px rgba(15, 118, 110, 0.08);
 }
 
@@ -22,6 +26,10 @@
     --primary-dark: #5eead4;
     --accent: #fbbf24;
     --danger: #f87171;
+    --amount-high: #22c55e;
+    --amount-mid: #f59e0b;
+    --amount-low: #f87171;
+    --amount-on-color: #0b0f0e;
     --shadow: 0 6px 22px rgba(0, 0, 0, 0.3);
   }
 }
@@ -347,6 +355,10 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   box-shadow: var(--shadow);
 }
 
+.feed-item.amount-high { box-shadow: inset 4px 0 0 var(--amount-high), var(--shadow); }
+.feed-item.amount-mid { box-shadow: inset 4px 0 0 var(--amount-mid), var(--shadow); }
+.feed-item.amount-low { box-shadow: inset 4px 0 0 var(--amount-low), var(--shadow); }
+
 .feed-time {
   min-width: 46px;
   font-variant-numeric: tabular-nums;
@@ -369,6 +381,9 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 }
 
 .feed-detail { font-weight: 600; font-size: 0.95rem; }
+.amount-high .feed-detail { color: var(--amount-high); }
+.amount-mid .feed-detail { color: var(--amount-mid); }
+.amount-low .feed-detail { color: var(--amount-low); }
 
 .feed-notes {
   margin-top: 3px;
@@ -604,7 +619,28 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   font-weight: 600;
 }
 
+.amount-control { display: flex; align-items: center; gap: 10px; }
+
+.step-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step-btn:active { background: var(--primary); color: #fff; }
+
 .amount-input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   padding: 4px 8px;
   border: 0;
@@ -864,8 +900,8 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   padding: 2px 4px;
   border: 0;
   border-radius: 7px;
-  background: var(--primary);
-  color: #fff;
+  background: var(--marker-bg, var(--primary));
+  color: var(--marker-text, #fff);
   font: inherit;
   font-size: 0.66rem;
   line-height: 1.15;
@@ -874,7 +910,10 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
   overflow: hidden;
 }
 
-.feed-marker:hover { background: var(--primary-dark); }
+.feed-marker.amount-high { --marker-bg: var(--amount-high); --marker-text: var(--amount-on-color); }
+.feed-marker.amount-mid { --marker-bg: var(--amount-mid); --marker-text: var(--amount-on-color); }
+.feed-marker.amount-low { --marker-bg: var(--amount-low); --marker-text: var(--amount-on-color); }
+.feed-marker:hover { filter: brightness(0.94); }
 
 .calendar-header {
   display: flex;
