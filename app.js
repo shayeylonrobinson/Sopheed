@@ -364,7 +364,13 @@
       days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
     }`;
 
-    const children = [];
+    // Row 1: empty gutter spacer + one header per day.
+    // Row 2: hour labels + one track per day. Keeping labels and tracks in the
+    // same grid row makes the hour lines line up even when iOS enlarges the
+    // day headers with Dynamic Type.
+    const spacer = document.createElement("div");
+    spacer.className = "week-gutter-spacer";
+
     const gutter = document.createElement("div");
     gutter.className = "week-gutter";
     for (let hour = 0; hour < 24; hour += 1) {
@@ -374,18 +380,18 @@
       label.textContent = `${pad(hour)}:00`;
       gutter.append(label);
     }
-    children.push(gutter);
+
+    const headers = [];
+    const tracks = [];
 
     days.forEach((date) => {
       const dayFeeds = feedsOnDate(date);
-      const column = document.createElement("div");
-      column.className = "week-day";
-      if (sameDay(date, new Date())) column.classList.add("today");
-      if (sameDay(date, selectedDate)) column.classList.add("selected");
 
       const header = document.createElement("button");
       header.type = "button";
       header.className = "week-day-header";
+      if (sameDay(date, new Date())) header.classList.add("today");
+      if (sameDay(date, selectedDate)) header.classList.add("selected");
 
       const name = document.createElement("span");
       name.className = "week-day-name";
@@ -401,6 +407,7 @@
         selectedDate = date;
         renderWeek();
       });
+      headers.push(header);
 
       const track = document.createElement("div");
       track.className = "week-track";
@@ -416,11 +423,10 @@
         marker.addEventListener("click", () => startEdit(feed.id));
         track.append(marker);
       });
-
-      column.append(header, track);
-      children.push(column);
+      tracks.push(track);
     });
-    weekGrid.replaceChildren(...children);
+
+    weekGrid.replaceChildren(spacer, ...headers, gutter, ...tracks);
 
     const selectedFeeds = sortedFeeds(feedsOnDate(selectedDate));
     calendarDayTitle.textContent = fullDateLabel(selectedDate);
@@ -843,7 +849,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=13", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=14", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
