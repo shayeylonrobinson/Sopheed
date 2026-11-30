@@ -1,26 +1,26 @@
-importScripts("./version.js?v=14");
+importScripts("./version.js?v=15");
 const CACHE_NAME = `sopheed-v${self.APP_CACHE_VERSION}`;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=14",
+  "./styles.css?v=15",
   "./app.js",
-  "./app.js?v=14",
+  "./app.js?v=15",
   "./config.js",
-  "./config.js?v=14",
+  "./config.js?v=15",
   "./auth.js",
-  "./auth.js?v=14",
+  "./auth.js?v=15",
   "./sync.js",
-  "./sync.js?v=14",
+  "./sync.js?v=15",
   "./version.js",
-  "./version.js?v=14",
+  "./version.js?v=15",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=14",
+  "./manifest.webmanifest?v=15",
   "./icons/icon.svg",
-  "./icons/icon.svg?v=14",
+  "./icons/icon.svg?v=15",
   "./icons/icon-192.png",
-  "./icons/icon-192.png?v=14",
+  "./icons/icon-192.png?v=15",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png"
 ];
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets also go to the network first. Cache-busted URLs (?v=14)
+  // Static assets also go to the network first. Cache-busted URLs (?v=15)
   // guarantee a fresh file after a deployment; the cache is the offline fallback.
   event.respondWith(
     fetch(request, { cache: "reload" })

@@ -96,7 +96,15 @@
   }
 
   function fromInput(value) {
-    const date = new Date(value);
+    // datetime-local values have no timezone. Build the Date explicitly so
+    // iOS Safari can't interpret the picked time as UTC.
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || ""));
+    if (!match) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? new Date() : date;
+    }
+    const [, year, month, day, hour, minute] = match.map(Number);
+    const date = new Date(year, month - 1, day, hour, minute);
     return Number.isNaN(date.getTime()) ? new Date() : date;
   }
 
@@ -849,7 +857,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=14", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=15", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
