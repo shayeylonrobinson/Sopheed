@@ -567,13 +567,17 @@
 
     const main = document.createElement("div");
     main.className = "feed-main";
+    const icon = document.createElement("span");
+    icon.className = "feed-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "🍼";
     const badge = document.createElement("span");
     badge.className = "badge";
     badge.textContent = "Formula";
     const detail = document.createElement("span");
     detail.className = "feed-detail";
     detail.textContent = `${Number(feed.amount) || 0} ml`;
-    main.append(badge, detail);
+    main.append(icon, badge, detail);
     if (feed.notes) {
       const notes = document.createElement("div");
       notes.className = "feed-notes";
@@ -1102,7 +1106,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=22", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=23", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;

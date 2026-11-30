@@ -368,6 +368,13 @@ button.primary:hover, .button-like:hover { background: var(--primary-dark); }
 
 .feed-main { min-width: 0; }
 
+.feed-icon {
+  display: inline-block;
+  margin-right: 6px;
+  line-height: 1;
+  font-size: 1rem;
+}
+
 .badge {
   display: inline-block;
   padding: 1px 8px;
