@@ -992,16 +992,6 @@
   amountMinusBtn.addEventListener("click", () => stepAmount(-5));
   amountPlusBtn.addEventListener("click", () => stepAmount(5));
 
-  document.querySelectorAll("[data-amount]").forEach((button) => {
-    button.addEventListener("click", () => { amountInput.value = button.dataset.amount; });
-  });
-  document.querySelectorAll("[data-minutes]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const minutes = Number(button.dataset.minutes);
-      setPickerDate(new Date(Date.now() + minutes * 60_000));
-    });
-  });
-
   function deleteFeed(id) {
     if (!window.confirm("Delete this feed?")) return;
     AppSync.remove("feeds", id);
@@ -1223,7 +1213,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=26", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=27", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
