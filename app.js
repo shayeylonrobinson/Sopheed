@@ -823,7 +823,7 @@
         icon.textContent = "🍼";
         const label = document.createElement("span");
         label.className = "feed-marker-label";
-        label.textContent = `${timeLabel(when)} · ${Number(feed.amount) || 0} ml`;
+        label.textContent = `${Number(feed.amount) || 0} ml`;
         marker.append(icon, label);
         marker.title = `${timeLabel(when)} — ${Number(feed.amount) || 0} ml (tap to edit)`;
         marker.addEventListener("click", () => startEdit(feed.id));
@@ -1281,7 +1281,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=35", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=36", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
