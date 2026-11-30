@@ -6,10 +6,10 @@
   <title>Sopheed · Baby Feeding & Weight Tracker</title>
   <meta name="description" content="A simple offline-first app to log your baby's formula bottle feeds and weight.">
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="manifest.webmanifest?v=36">
-  <link rel="icon" href="icons/icon.svg?v=36" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=36">
-  <link rel="stylesheet" href="styles.css?v=36">
+  <link rel="manifest" href="manifest.webmanifest?v=37">
+  <link rel="icon" href="icons/icon.svg?v=37" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=37">
+  <link rel="stylesheet" href="styles.css?v=37">
 </head>
 <body>
   <div class="app">
@@ -243,12 +243,23 @@
         <span>Settings</span>
       </button>
     </nav>
+
+    <dialog id="sync-dialog" class="app-dialog" aria-labelledby="sync-dialog-title" aria-describedby="sync-dialog-message">
+      <div class="dialog-card">
+        <h2 id="sync-dialog-title">Sync needs attention</h2>
+        <p id="sync-dialog-message">Google Drive isn’t connected right now. Your changes are still saved on this device. Tap Connect Drive to finish signing in and resume backup.</p>
+        <div class="dialog-actions">
+          <button id="sync-dialog-connect" type="button" class="dialog-primary">Connect Drive</button>
+          <button id="sync-dialog-later" type="button" class="dialog-secondary">Not now</button>
+        </div>
+      </div>
+    </dialog>
   </div>
 
-  <script src="config.js?v=36"></script>
-  <script src="version.js?v=36"></script>
-  <script src="auth.js?v=36"></script>
-  <script src="sync.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="config.js?v=37"></script>
+  <script src="version.js?v=37"></script>
+  <script src="auth.js?v=37"></script>
+  <script src="sync.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

@@ -45,6 +45,9 @@
   const appVersion = $("app-version");
   const openDriveLink = $("open-in-drive");
   const connectBtn = $("connect-drive");
+  const syncDialog = $("sync-dialog");
+  const syncDialogConnect = $("sync-dialog-connect");
+  const syncDialogLater = $("sync-dialog-later");
   const shareForm = $("share-form");
   const shareEmail = $("share-email");
   const inviteNote = $("invite-note");
@@ -1176,6 +1179,25 @@
   setInterval(() => renderLastSync(lastSyncValue), 60000);
 
   // ---------- Drive sync UI ----------
+  let syncAttentionHandled = false;
+
+  function closeSyncDialog() {
+    if (typeof syncDialog.close === "function" && syncDialog.open) syncDialog.close();
+    else syncDialog.removeAttribute("open");
+  }
+
+  function showSyncDialog() {
+    if (syncDialog.open) return;
+    if (typeof syncDialog.showModal === "function") syncDialog.showModal();
+    else syncDialog.setAttribute("open", "");
+  }
+
+  function connectDrive() {
+    inviteNote.textContent = "";
+    openNote.textContent = "";
+    AppSync.connect();
+  }
+
   AppSync.onStatus((info) => {
     syncStateEl.textContent = info.message;
     syncStateEl.className = `sync-state ${info.state}`;
@@ -1193,10 +1215,21 @@
     connectBtn.hidden = !info.needsConnect;
     shareForm.hidden = !info.connected;
     openSharedBtn.hidden = !info.connected;
+
+    if (info.connected) {
+      syncAttentionHandled = false;
+      closeSyncDialog();
+    }
+    if (info.needsConnect && !syncAttentionHandled) {
+      syncAttentionHandled = true;
+      showSyncDialog();
+    }
   });
 
   AppAuth.onAuthChange((info) => {
     if (info.signedIn) return;
+    syncAttentionHandled = false;
+    closeSyncDialog();
     connectBtn.hidden = true;
     shareForm.hidden = true;
     openSharedBtn.hidden = true;
@@ -1204,10 +1237,14 @@
     lastSyncEl.hidden = true;
   });
 
-  connectBtn.addEventListener("click", () => {
-    inviteNote.textContent = "";
-    openNote.textContent = "";
-    AppSync.connect();
+  connectBtn.addEventListener("click", connectDrive);
+  syncDialogConnect.addEventListener("click", () => {
+    closeSyncDialog();
+    connectDrive();
+  });
+  syncDialogLater.addEventListener("click", closeSyncDialog);
+  syncDialog.addEventListener("click", (event) => {
+    if (event.target === syncDialog) closeSyncDialog();
   });
 
   openSharedBtn.addEventListener("click", async () => {
@@ -1281,7 +1318,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js?v=36", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("sw.js?v=37", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         const offerUpdate = (worker) => {
           waitingWorker = worker;
